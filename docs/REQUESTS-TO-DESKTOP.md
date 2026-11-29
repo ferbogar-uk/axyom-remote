@@ -582,4 +582,39 @@ Needed (decision for Ricardo on which way; both need server and desktop work):
     out of the folder. Needs the PC online; no storage on the server.
 The phone side is not started until one of these exists.
 
-Status: pending (waiting for the desktop/server session, after Ricardo picks (a) or (b)).
+Ricardo chose both, (b) first.
+
+### (b) DONE, 29 Nov 2026: desktop 0.85.75, server axyom-sync version b976dbe4
+
+Desktop commit 1e3f76b (branch `feat/artifacts-on-phone`, also on `axyom-redesign-backup`); server commit c94b4b9
+(axyom-backend branch `feat/request-17-artifacts`, deployed; not merged into main). Format, also in `sync/PROTOCOL.md`:
+
+Phone to desktop, as sessionControl for that session (same envelope and room as `file_preview` / `file_text`):
+```
+{ "messageType": "artifacts_list", "payload": { "project": "<absolute project path, optional>" } }
+{ "messageType": "artifact_html",  "payload": { "path": "<absolute path taken from the list>" } }
+```
+`project` may be the session's workspace path or its worktree path; anything else is refused. Left out, the session's
+workspace is used.
+
+Desktop to phone, in the same session room (the server relays, stores nothing):
+```
+{ "type": "artifactsList", "project": "<project path>", "encryptedItems": "<base64>", "iv": "<base64>" }
+{ "type": "artifactHtml",  "path": "<path as requested>", "encryptedHtml": "<base64>", "iv": "<base64>" }
+```
+Both are AES-GCM with the session key, exactly like `fileText`.
+- `encryptedItems` decrypts to a JSON array, newest first, at most 500:
+  `[{ "path": "C:\\…\\artifacts\\report.html", "relativePath": "artifacts/report.html", "name": "report",
+  "modifiedAt": 1795000000000, "size": 48211 }]` (`modifiedAt` in ms since 1970). An empty or missing folder gives `[]`.
+- `encryptedHtml` decrypts to the page's UTF-8 HTML (BOM removed).
+- Limits: HTML file up to 1.1 MB on disk (about 1.5 MB ciphertext); the server refuses a list over 400 000 or HTML over
+  1 500 000 characters with `{type:"error", code:"too_large"}`.
+- Refused requests send nothing back (the desktop logs the reason: outside_artifacts, not_html, symlink, secret,
+  missing, too_large, bad_project, unknown_session). The phone should time out after about 15 s and say "not available".
+- Rules: only `.html` inside `<project>/artifacts/` (up to 4 folders deep), symlinks skipped and refused, the real path
+  must stay inside the real `artifacts/`, dot-files and secret-looking names (`.env`, keys, tokens, credentials) left out.
+- Needs the PC online with AXYOM open.
+
+### (a) pending (in progress in the desktop/server session)
+
+Status: (b) done; (a) in progress.
