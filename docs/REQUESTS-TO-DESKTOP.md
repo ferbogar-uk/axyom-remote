@@ -557,3 +557,29 @@ into the next AXYOM release after 0.85.34; no server change needed). Notes for t
 - Tested: unit tests (4 new in deviceDisplayName.test.ts, plan usage tests still pass), tsc (the usual 6 errors).
   NOT tested: a running build, the Settings field on screen, the phone receiving the new name, two PCs with the same
   name. SyncManager.deviceJoin.test.ts could not run in the test worktree (missing runtime dist), unrelated to this.
+
+## 17. HTML files from `artifacts/` on the iPhone (29 Nov 2026)
+
+Ricardo wants an "Artifacts" tab on the iPhone: per project, the `.html` files inside the project's `artifacts/` folder
+(name, last modified, newest first), each opened in a web view.
+
+Checked on 29 Nov 2026 (read only) whether they can reach the phone today. They cannot:
+- Server (axyom-backend main 8936100, 21 Nov, `sync/src/index.ts`): `ROOM_RE` only accepts the `index` and
+  `session:<id>` rooms, so a project room (`org:…:user:…:project:<id>`, used by the desktop's `ProjectSyncProvider`)
+  gets `Bad room id` (400). PROTOCOL.md says document/project sync is out of scope. The index room only relays
+  `fileIndexUpdate` (encrypted path, title, timestamps, no content).
+- Desktop (only the old base `axyom-v01` is readable here, not the 0.85.x code): `ProjectSyncProvider` is documented as
+  ".md file content", and `SyncManager` says "mobile .md sync (alpha channel only)". `ProjectFileSyncService` is not in
+  that copy, so whether `.html` is included, and the alpha-channel gate, could not be checked.
+- Phone: no client for project files exists yet (nothing is built, nothing hidden).
+
+Needed (decision for Ricardo on which way; both need server and desktop work):
+(a) Server: serve the project room and store/relay encrypted file content; desktop: include `.html` under
+    `artifacts/` in the project file sync, outside the alpha-only gate. The phone then joins the project room.
+(b) Or on demand through the session room, like #9/#15: sessionControl `artifacts_list` (payload `{project}`) answered with
+    `{type:"artifactsList", items:[{path, modifiedAt}]}`, and `artifact_html` (payload `{path}`) answered with the
+    encrypted HTML (limit about 1.5 MB ciphertext). Only files inside `<project>/artifacts/`, `.html` only, no symlinks
+    out of the folder. Needs the PC online; no storage on the server.
+The phone side is not started until one of these exists.
+
+Status: pending (waiting for the desktop/server session, after Ricardo picks (a) or (b)).
