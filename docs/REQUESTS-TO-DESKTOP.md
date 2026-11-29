@@ -587,7 +587,7 @@ Ricardo chose both, (b) first.
 ### (b) DONE, 29 Nov 2026: desktop 0.85.75, server axyom-sync version b976dbe4
 
 Desktop commit 1e3f76b (branch `feat/artifacts-on-phone`, also on `axyom-redesign-backup`); server commit c94b4b9
-(axyom-backend branch `feat/request-17-artifacts`, deployed; not merged into main). Format, also in `sync/PROTOCOL.md`:
+(axyom-backend branch `feat/request-17-artifacts`, deployed; merged into main on 29 Nov 2026, main at 08b4996). Format, also in `sync/PROTOCOL.md`:
 
 Phone to desktop, as sessionControl for that session (same envelope and room as `file_preview` / `file_text`):
 ```
@@ -619,7 +619,7 @@ Both are AES-GCM with the session key, exactly like `fileText`.
 ### (a) DONE, 29 Nov 2026: desktop 0.85.76, server axyom-sync version 13bb75d2
 
 Desktop commit 4c3f827 (branch `feat/artifacts-on-phone`, also on `axyom-redesign-backup`); server commit 08b4996
-(axyom-backend branch `feat/request-17-artifacts`, deployed; not merged into main). Full format in `sync/PROTOCOL.md`,
+(axyom-backend branch `feat/request-17-artifacts`, deployed; merged into main on 29 Nov 2026, main at 08b4996). Full format in `sync/PROTOCOL.md`,
 section "Project room: stored artifacts". Works with the PC off once the desktop has pushed.
 
 Desktop: every open project now syncs its `artifacts/**/*.html` to the project room, on every channel (alpha projects
