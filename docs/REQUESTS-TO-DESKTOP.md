@@ -597,7 +597,7 @@ Phone to desktop, as sessionControl for that session (same envelope and room as 
 `project` may be the session's workspace path or its worktree path; anything else is refused. Left out, the session's
 workspace is used.
 
-Desktop to phone, in the same session room (the server relays, stores nothing):
+Desktop to phone, in that session's room `…:session:<id>`, like `fileText` (the server relays, stores nothing):
 ```
 { "type": "artifactsList", "project": "<project path>", "encryptedItems": "<base64>", "iv": "<base64>" }
 { "type": "artifactHtml",  "path": "<path as requested>", "encryptedHtml": "<base64>", "iv": "<base64>" }
@@ -612,9 +612,43 @@ Both are AES-GCM with the session key, exactly like `fileText`.
 - Refused requests send nothing back (the desktop logs the reason: outside_artifacts, not_html, symlink, secret,
   missing, too_large, bad_project, unknown_session). The phone should time out after about 15 s and say "not available".
 - Rules: only `.html` inside `<project>/artifacts/` (up to 4 folders deep), symlinks skipped and refused, the real path
-  must stay inside the real `artifacts/`, dot-files and secret-looking names (`.env`, keys, tokens, credentials) left out.
+  must stay inside the real `artifacts/`, dot-files and secret-looking names (`.env*`, `.npmrc`, SSH keys, `.pem`/`.key`/`.p12`, `credentials`, any
+  name containing "secret") left out.
 - Needs the PC online with AXYOM open.
 
-### (a) pending (in progress in the desktop/server session)
+### (a) DONE, 29 Nov 2026: desktop 0.85.76, server axyom-sync version 13bb75d2
 
-Status: (b) done; (a) in progress.
+Desktop commit 4c3f827 (branch `feat/artifacts-on-phone`, also on `axyom-redesign-backup`); server commit 08b4996
+(axyom-backend branch `feat/request-17-artifacts`, deployed; not merged into main). Full format in `sync/PROTOCOL.md`,
+section "Project room: stored artifacts". Works with the PC off once the desktop has pushed.
+
+Desktop: every open project now syncs its `artifacts/**/*.html` to the project room, on every channel (alpha projects
+with document sync keep the full .md sync as before). Same rules as (b); only that folder is scanned.
+
+Phone, read only:
+1. `projectId` = lowercase hex SHA-256 of the project path exactly as the desktop has it (the session's
+   `workspacePath`, UTF-8, backslashes kept, e.g. `C:\Users\ricar\PROJECTS\MyProject`).
+2. Open `wss://axyom-sync.axyom.workers.dev/sync/org:<org>:user:<sub>:project:<projectId>?token=<same token>`
+   (room id URL-encoded, like the index room).
+3. Send `{ "type": "projectSyncRequest", "files": [] }`.
+4. Receive one or more frames until `isLastBatch: true`:
+   ```
+   { "type": "projectSyncResponse", "transferId", "batchIndex", "isLastBatch", "pushAck": true,
+     "newFiles": [ <entry> ], "updatedFiles": [], "yjsUpdates": [], "needFromClient": [...], "deletedSyncIds": [] }
+   ```
+   `<entry>` = `{ "syncId", "encryptedContent", "contentIv", "contentHash", "encryptedPath", "pathIv",
+   "encryptedTitle", "titleIv", "lastModifiedAt", "hasYjs": false }`. Ignore `needFromClient` (it lists what a
+   pushing client should send; a phone sends nothing).
+5. Decrypt `encryptedPath` / `encryptedContent` / `encryptedTitle` with the user key (the index-room key, not a
+   session key), AES-GCM, each with its own IV. The path is relative with the desktop's separators
+   (`artifacts\report.html`): replace `\` with `/`. Content is the page's HTML. `lastModifiedAt` is ms since 1970.
+   Sort newest first for the list.
+6. While connected: `{ "type": "fileContentBroadcast", <entry fields>, "fromConnectionId" }` adds or replaces a page
+   (key `syncId`); `{ "type": "fileDeleteBroadcast", "syncId", "fromConnectionId" }` removes one. Reconnect = step 3
+   again (send your known `syncId`/`contentHash`/`lastModifiedAt` in `files` to get only changes, with
+   `deletedSyncIds` for removed pages; or send `[]` and replace everything).
+- Limits: one page up to about 1.5 MB of HTML (2 MB minus 64 KB stored, ciphertext); frames about 1 MB.
+- Untested end to end with the real desktop and phone: the server was checked against a local copy (`wrangler dev`,
+  8/8: request, push, ack, broadcast, read-back, delete, resync, refusals) and the desktop rules by unit tests.
+
+Status: (a) and (b) done; phone side not started.
