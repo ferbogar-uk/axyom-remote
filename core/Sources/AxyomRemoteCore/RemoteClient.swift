@@ -650,13 +650,19 @@ public actor RemoteClient {
         return Artifacts.sorted(Array(pages.values))
     }
 
-    /// One frame, or `ClientError.timeout` when the server says nothing for `seconds`.
+    /// One frame, or `ClientError.timeout` when the server says nothing for `seconds`. The read runs
+    /// on its own task (a socket read cannot always be cancelled), so the timeout never waits for it.
     private static func receive(_ socket: SyncSocket, within seconds: Double) async throws -> String {
-        try await withThrowingTaskGroup(of: String.self) { group in
-            group.addTask { try await socket.receive() }
-            group.addTask { try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000)); throw ClientError.timeout }
-            defer { group.cancelAll() }
-            return try await group.next()!
+        try await withCheckedThrowingContinuation { cont in
+            let gate = OnceGate()
+            Task {
+                do { let text = try await socket.receive(); if gate.take() { cont.resume(returning: text) } }
+                catch { if gate.take() { cont.resume(throwing: error) } }
+            }
+            Task {
+                try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+                if gate.take() { cont.resume(throwing: ClientError.timeout) }
+            }
         }
     }
 
@@ -707,4 +713,11 @@ public enum TranscriptText {
             break
         }
     }
+}
+
+/// Lets exactly one of two racing tasks resume a continuation.
+private final class OnceGate: @unchecked Sendable {
+    private let lock = NSLock()
+    private var taken = false
+    func take() -> Bool { lock.lock(); defer { lock.unlock() }; if taken { return false }; taken = true; return true }
 }
