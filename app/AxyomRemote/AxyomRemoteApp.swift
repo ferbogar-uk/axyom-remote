@@ -46,11 +46,23 @@ struct RootView: View {
             } else if model.pairing == nil {
                 PairingView()
             } else {
-                ComandoView()
+                MainTabs()
             }
         }
         .tint(Theme.amber)
         .preferredColorScheme(Prefs.colorScheme(appearance))
+    }
+}
+
+/// The two tabs: the sessions (home) and the Artifacts of each project.
+struct MainTabs: View {
+    var body: some View {
+        TabView {
+            ComandoView()
+                .tabItem { Label("Sessions", systemImage: "rectangle.stack") }
+            ArtifactsView()
+                .tabItem { Label("Artifacts", systemImage: "doc.richtext") }
+        }
     }
 }
 
