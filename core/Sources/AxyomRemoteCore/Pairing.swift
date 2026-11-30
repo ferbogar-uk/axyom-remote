@@ -80,6 +80,11 @@ public enum RoomIds {
         "org:\(org):user:\(member):session:\(sessionId)"
     }
 
+    /// A project's room (request #17 (a)): `projectId` is the SHA-256 hex of the project path.
+    public static func project(org: String, member: String, projectId: String) -> String {
+        "org:\(org):user:\(member):project:\(projectId)"
+    }
+
     /// Full socket URL for a room, token in the query (browsers/iOS cannot set headers).
     public static func url(base: String, room: String, token: String) -> String {
         let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-._~"))

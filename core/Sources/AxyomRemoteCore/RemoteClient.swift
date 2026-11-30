@@ -626,6 +626,40 @@ public actor RemoteClient {
         return items
     }
 
+    /// The HTML pages of a project's `artifacts/` folder, newest first (request #17 (a)). Opens the
+    /// project room, asks for everything, reads until the last batch and closes. Works with the PC off
+    /// once the desktop has pushed. `[]` = nothing stored (no folder, or nothing synced yet).
+    public func artifactPages(projectPath: String, timeout: Double = 15) async throws -> [ArtifactPage] {
+        let room = RoomIds.project(org: pairing.org, member: pairing.member, projectId: Artifacts.projectHash(projectPath))
+        guard let u = url(room: room) else { throw ClientError.refused("bad server address") }
+        let socket = try await factory(u)
+        defer { socket.close() }
+        try await socket.send(#"{"type":"projectSyncRequest","files":[]}"#)
+        var pages: [String: ArtifactPage] = [:]
+        while true {
+            let text = try await Self.receive(socket, within: timeout)
+            guard let frame = try? JSONDecoder().decode(Artifacts.Frame.self, from: Data(text.utf8)) else { continue }
+            if frame.type == "error" { throw ClientError.refused("\(frame.code ?? "error"): \(frame.message ?? "")") }
+            guard frame.type == "projectSyncResponse" else { continue }
+            for e in (frame.newFiles ?? []) + (frame.updatedFiles ?? []) {
+                if let page = Artifacts.page(e, crypto: crypto) { pages[page.id] = page }
+            }
+            for id in frame.deletedSyncIds ?? [] { pages[id] = nil }
+            if frame.isLastBatch ?? true { break }
+        }
+        return Artifacts.sorted(Array(pages.values))
+    }
+
+    /// One frame, or `ClientError.timeout` when the server says nothing for `seconds`.
+    private static func receive(_ socket: SyncSocket, within seconds: Double) async throws -> String {
+        try await withThrowingTaskGroup(of: String.self) { group in
+            group.addTask { try await socket.receive() }
+            group.addTask { try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000)); throw ClientError.timeout }
+            defer { group.cancelAll() }
+            return try await group.next()!
+        }
+    }
+
     /// Decrypt one stored row. The desktop wraps content as {content, metadata, hidden}.
     public static func decryptRow(_ m: EncryptedMessage, crypto: SyncCrypto) -> TranscriptItem? {
         guard let plain = try? crypto.decrypt(ciphertext: m.encryptedContent, iv: m.iv) else { return nil }

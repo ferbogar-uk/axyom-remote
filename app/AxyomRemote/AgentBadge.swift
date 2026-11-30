@@ -2,8 +2,9 @@ import SwiftUI
 import AxyomRemoteCore
 
 /// Small round badge that tells the agents apart at a glance (Claude, Codex,
-/// Gemini, Grok, Cursor, OpenCode). Original monograms in AXYOM's own palette:
-/// the companies' logos are their trademarks and are not copied into the app.
+/// Gemini, Grok, Cursor, OpenCode). Shows the logo image Ricardo adds to the asset
+/// catalog as `agent-<id>` (claude, codex, gemini, grok, cursor, opencode) when there
+/// is one; otherwise an original monogram in AXYOM's own palette.
 struct AgentBadge: View {
     let provider: String
     var size: CGFloat = 28
@@ -20,9 +21,35 @@ struct AgentBadge: View {
         return (String(name.prefix(2)), Theme.border, Theme.text)
     }
 
+    /// Asset name of the logo for this provider, e.g. "agent-claude".
+    private var logoName: String? {
+        let p = provider.lowercased()
+        if p.hasPrefix("claude") { return "agent-claude" }
+        if p.contains("codex") || p.hasPrefix("openai") { return "agent-codex" }
+        if p.contains("gemini") { return "agent-gemini" }
+        if p.hasPrefix("grok") { return "agent-grok" }
+        if p.hasPrefix("cursor") { return "agent-cursor" }
+        if p.hasPrefix("opencode") { return "agent-opencode" }
+        return nil
+    }
+
     var body: some View {
+        if let name = logoName, UIImage(named: name) != nil {
+            Image(name)
+                .resizable().scaledToFit()
+                .padding(size * 0.14)
+                .frame(width: size, height: size)
+                .background(Theme.surface, in: Circle())
+                .overlay(Circle().stroke(Theme.border, lineWidth: 1))
+                .accessibilityLabel(ProviderName.display(provider))
+        } else {
+            monogram
+        }
+    }
+
+    private var monogram: some View {
         let s = style
-        Text(s.letters)
+        return Text(s.letters)
             .font(.system(size: size * 0.42, weight: .bold, design: .rounded))
             .foregroundStyle(s.ink)
             .frame(width: size, height: size)
