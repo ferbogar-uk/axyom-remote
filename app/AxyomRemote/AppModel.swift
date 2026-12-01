@@ -21,7 +21,7 @@ final class AppModel: ObservableObject {
     /// Pictures of PC files the agent mentioned (request #9), by "session|path". This run only.
     /// A file name tapped in a reply: the session screen shows it in a sheet.
     @Published var openFilePath: String?
-    /// The PC picked in the switch on the home screen (nil = all PCs). Kept between launches.
+    /// The PC picked on the home screen. Kept between launches, so the app opens on the last PC.
     @Published var selectedPC: String? = UserDefaults.standard.string(forKey: "selectedPC") {
         didSet { UserDefaults.standard.set(selectedPC, forKey: "selectedPC") }
     }
@@ -31,8 +31,14 @@ final class AppModel: ObservableObject {
     }
     func pcName(_ d: DeviceInfo) -> String { PCSwitch.displayName(d, nicknames: pcNicknames) }
     var pcChoices: [PCChoice] { PCSwitch.choices(devices: snapshot.devices, sessions: snapshot.sessions, nicknames: pcNicknames) }
-    /// Sessions of the PC in the switch (all of them when none is picked).
-    var visibleSessions: [FleetSession] { PCSwitch.filter(snapshot.sessions, device: selectedPC, devices: snapshot.devices) }
+    /// The PC the home shows: the one chosen last time, else the online PC with the newest session.
+    var homePC: String? { ProjectHome.resolvePC(saved: selectedPC, devices: snapshot.devices, sessions: snapshot.sessions) }
+    /// Sessions of that PC (all of them only when the account has no desktop yet).
+    var visibleSessions: [FleetSession] { PCSwitch.filter(snapshot.sessions, device: homePC, devices: snapshot.devices) }
+    /// Home screen: the projects of that PC.
+    var projectCards: [ProjectCard] { ProjectHome.cards(visibleSessions) }
+    /// How many projects a PC has (for the computers list).
+    func projectCount(pc: String) -> Int { ProjectHome.cards(PCSwitch.filter(snapshot.sessions, device: pc, devices: snapshot.devices)).count }
     @Published private(set) var filePreviews: [String: Data] = [:]
     /// Asked but not answered yet / gave up waiting (the PC refuses silently for paths it does not allow).
     /// Text of code/text files from the PC (request #15), by the same key.
@@ -210,11 +216,11 @@ final class AppModel: ObservableObject {
 
     /// The online PC that holds this project (by its encrypted id), else any online PC.
     func desktopId(forEncryptedProjectId encrypted: String?) -> String? {
-        DesktopRouting.desktop(forEncryptedProjectId: encrypted, devices: snapshot.devices, preferred: selectedPC)?.deviceId
+        DesktopRouting.desktop(forEncryptedProjectId: encrypted, devices: snapshot.devices, preferred: homePC)?.deviceId
     }
 
-    func board(project: String? = nil) -> FleetBoard {
-        FleetBoard.build(visibleSessions, project: project)
+    func board(project: String? = nil, recentLimit: Int = 10) -> FleetBoard {
+        FleetBoard.build(visibleSessions, project: project, recentLimit: recentLimit)
     }
 
     // MARK: Pairing

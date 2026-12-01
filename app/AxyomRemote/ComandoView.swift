@@ -9,7 +9,6 @@ struct ComandoView: View {
     @EnvironmentObject private var model: AppModel
     @State private var renaming: PCChoice?
     @State private var renameText = ""
-    @State private var project: String?
     @State private var showNew = false
     @State private var showVoice = false
     @State private var path: [String] = []
@@ -24,19 +23,18 @@ struct ComandoView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            let board = filtered(model.board(project: project))
+            let cards = visibleCards
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 16) {
                     header
                     statusBanner
-                    UsageRings(usage: model.snapshot.planUsage) { plan in usagePlan = plan }
-                    if model.pcChoices.count > 1 { pcSwitch }
-                    if board.projects.count > 1 { projectChips(board) }
+                    pcRow
+                    waitingStrip(cards)
                     searchField
-                    waitingCards(board.waiting)
-                    let sections = treeSections
-                    ForEach(sections) { treeSection($0) }
-                    if board.waiting.isEmpty && sections.isEmpty { emptyState }
+                    Text("Projects").sectionLabel(Theme.text)
+                    ForEach(cards) { projectCardView($0) }
+                    if cards.isEmpty { emptyState(search.isEmpty ? "projects" : "matching projects") }
+                    UsageRings(usage: model.snapshot.planUsage) { plan in usagePlan = plan }
                     archivedLink
                 }
                 .padding(.horizontal, 16)
@@ -45,12 +43,19 @@ struct ComandoView: View {
             .scrollIndicators(.hidden)
             .refreshable { try? await model.client?.refreshIndex() }
             .navigationDestination(for: String.self) { id in
-                switch id {
-                case "screen:usage": PlanUsageDetailView()
-                case "screen:archived": ArchivedView()
-                default: SessionView(sessionId: id.hasPrefix("talk:") ? String(id.dropFirst(5)) : id, startTalking: id.hasPrefix("talk:"))
+                if id.hasPrefix("project:") {
+                    projectScreen(String(id.dropFirst("project:".count)))
+                } else {
+                    switch id {
+                    case "screen:usage": PlanUsageDetailView()
+                    case "screen:archived": ArchivedView()
+                    case "screen:pcs": computersScreen
+                    case "screen:waiting": waitingScreen
+                    default: SessionView(sessionId: id.hasPrefix("talk:") ? String(id.dropFirst(5)) : id, startTalking: id.hasPrefix("talk:"))
+                    }
                 }
             }
+            .navigationTitle(homePCName)
             .toolbar(.hidden, for: .navigationBar)
             .background(BrandBackdrop())
         }
@@ -130,33 +135,50 @@ struct ComandoView: View {
         }
     }
 
-    /// One PC at a time, or all. Shown only when the account has more than one PC.
-    private var pcSwitch: some View {
-        pcSwitchRow
-            .alert("Nome deste PC", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
-                TextField("Ex.: Escritório", text: $renameText)
-                Button("Guardar") { if let r = renaming { model.pcNicknames[r.id] = renameText.trimmingCharacters(in: .whitespaces) }; renaming = nil }
-                Button("Cancelar", role: .cancel) { renaming = nil }
-            } message: { Text("Só neste iPhone. Para mudar no próprio AXYOM, use as definições do desktop.") }
+    // MARK: Home = projects of one PC
+
+    private var homePCName: String {
+        guard let id = model.homePC, let d = model.snapshot.devices.first(where: { $0.deviceId == id }) else { return "Projects" }
+        return model.pcName(d)
     }
 
-    private var pcSwitchRow: some View {
+    /// Projects of the PC, narrowed by the search box (project name only).
+    private var visibleCards: [ProjectCard] {
+        let q = search.trimmingCharacters(in: .whitespaces).lowercased()
+        let all = model.projectCards
+        return q.isEmpty ? all : all.filter { $0.name.lowercased().contains(q) }
+    }
+
+    /// PC chips: one tap switches the PC, long-press names it. The last chip lists all computers.
+    @ViewBuilder private var pcRow: some View {
         let choices = model.pcChoices
-        let picked = model.selectedPC.flatMap { id in choices.contains { $0.id == id } ? id : nil }
-        return ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                pcChip(title: "Todos os PCs", dot: nil, badge: nil, on: picked == nil) { model.selectedPC = nil; project = nil }
-                ForEach(choices) { c in
-                    pcChip(title: c.name, dot: c.online ? Color.green : Theme.muted, badge: c.attentionCount > 0 ? c.attentionCount : nil, on: picked == c.id) {
-                        model.selectedPC = c.id; project = nil
+        if choices.count > 1 {
+            let picked = model.homePC
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(choices) { c in
+                        pcChip(title: c.name, dot: c.online ? Color.green : Theme.muted, badge: c.attentionCount > 0 ? c.attentionCount : nil, on: picked == c.id) {
+                            model.selectedPC = c.id; search = ""
+                        }
+                        .contextMenu {
+                            Button { renameText = c.name; renaming = c } label: { Label("Name this PC", systemImage: "pencil") }
+                            if model.pcNicknames[c.id] != nil { Button(role: .destructive) { model.pcNicknames[c.id] = nil } label: { Label("Use the AXYOM name", systemImage: "arrow.uturn.backward") } }
+                        }
+                        .accessibilityLabel("\(c.name), \(c.online ? "online" : "offline"), \(c.sessionCount) sessions")
                     }
-                    .contextMenu {
-                        Button { renameText = c.name; renaming = c } label: { Label("Dar nome a este PC", systemImage: "pencil") }
-                        if model.pcNicknames[c.id] != nil { Button(role: .destructive) { model.pcNicknames[c.id] = nil } label: { Label("Usar o nome do AXYOM", systemImage: "arrow.uturn.backward") } }
+                    NavigationLink(value: "screen:pcs") {
+                        HStack(spacing: 6) {
+                            Image(systemName: "list.bullet").font(.footnote)
+                            Text("Computers").font(.subheadline)
+                        }
+                        .foregroundStyle(Theme.text)
+                        .padding(.horizontal, 14).frame(minHeight: 44)
+                        .overlay(Capsule().stroke(Theme.borderStrong, lineWidth: 1))
                     }
-                    .accessibilityLabel("\(c.name), \(c.online ? "ligado" : "desligado"), \(c.sessionCount) sessões")
+                    .buttonStyle(.plain)
                 }
             }
+            .renameAlert($renaming, text: $renameText, model: model)
         }
     }
 
@@ -175,25 +197,152 @@ struct ComandoView: View {
         }
     }
 
-    private func projectChips(_ board: FleetBoard) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                chip("Todos · \(board.projects.reduce(0) { $0 + $1.sessionCount })", on: project == nil) { project = nil }
-                ForEach(board.projects) { p in
-                    chip("\(p.name) · \(p.sessionCount)", on: project == p.id) { project = p.id }
+    /// One quiet line: how many sessions wait for you across this PC's projects. Opens just those.
+    @ViewBuilder private func waitingStrip(_ cards: [ProjectCard]) -> some View {
+        let total = ProjectHome.needsYouTotal(model.projectCards)
+        if total > 0 && search.isEmpty {
+            NavigationLink(value: "screen:waiting") {
+                HStack(spacing: 10) {
+                    Circle().fill(Theme.phase).frame(width: 9, height: 9)
+                    Text("\(total) need\(total == 1 ? "s" : "") you").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
+                    Text("across \(homePCName)").font(.footnote).foregroundStyle(Theme.muted).lineLimit(1)
+                    Spacer(minLength: 6)
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 }
+                .padding(.horizontal, 14).frame(minHeight: 48)
+                .background(Theme.amberSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.amberBorder, lineWidth: 1))
             }
+            .buttonStyle(.plain)
         }
     }
 
-    private func chip(_ title: String, on: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title).font(.subheadline.weight(on ? .semibold : .regular))
-                .foregroundStyle(on ? Theme.background : Theme.text)
-                .padding(.horizontal, 14).frame(minHeight: 44)
-                .background(on ? Theme.text : .clear, in: Capsule())
-                .overlay(Capsule().stroke(on ? .clear : Theme.borderStrong, lineWidth: 1))
+    private func projectCardView(_ c: ProjectCard) -> some View {
+        NavigationLink(value: "project:" + c.id) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    Text(c.name).font(.headline).foregroundStyle(Theme.text).lineLimit(1)
+                    Spacer(minLength: 6)
+                    Text("\(c.sessionCount) session\(c.sessionCount == 1 ? "" : "s")").font(.caption).foregroundStyle(Theme.muted)
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                }
+                if c.needsYou + c.working + c.finished > 0 {
+                    HStack(spacing: 12) {
+                        if c.needsYou > 0 { countTag("\(c.needsYou) need\(c.needsYou == 1 ? "s" : "") you", color: Theme.phase) }
+                        if c.working > 0 { countTag("\(c.working) working", color: Theme.green) }
+                        if c.finished > 0 { countTag("\(c.finished) finished", color: Theme.blue) }
+                    }
+                } else {
+                    Text("Nothing new").font(.footnote).foregroundStyle(Theme.muted)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .card(fill: c.needsYou > 0 ? Theme.amberSurface : Theme.surface, stroke: c.needsYou > 0 ? Theme.amberBorder : Theme.border)
         }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func countTag(_ text: String, color: Color) -> some View {
+        HStack(spacing: 5) {
+            Circle().fill(color).frame(width: 8, height: 8)
+            Text(text).font(.footnote).foregroundStyle(Theme.textSoft)
+        }
+    }
+
+    // MARK: Computers list
+
+    private var computersScreen: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(model.pcChoices) { c in
+                    Button {
+                        Prefs.tap(); model.selectedPC = c.id; search = ""; path = []
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "desktopcomputer").font(.title3).foregroundStyle(Theme.text)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(c.name).font(.headline).foregroundStyle(Theme.text).lineLimit(1)
+                                HStack(spacing: 6) {
+                                    Circle().fill(c.online ? Theme.green : Theme.muted).frame(width: 8, height: 8)
+                                    Text("\(c.online ? "Online" : "Offline") \u{00B7} \(model.projectCount(pc: c.id)) projects").font(.footnote).foregroundStyle(Theme.muted)
+                                }
+                            }
+                            Spacer(minLength: 6)
+                            if c.attentionCount > 0 { Text("\(c.attentionCount)").font(.caption2.weight(.bold)).foregroundStyle(.black).padding(.horizontal, 7).padding(.vertical, 3).background(Theme.accent, in: Capsule()) }
+                            if model.homePC == c.id { Image(systemName: "checkmark").foregroundStyle(Theme.accent) }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .card()
+                    }
+                    .buttonStyle(.plain)
+                    .contextMenu {
+                        Button { renameText = c.name; renaming = c } label: { Label("Name this PC", systemImage: "pencil") }
+                        if model.pcNicknames[c.id] != nil { Button(role: .destructive) { model.pcNicknames[c.id] = nil } label: { Label("Use the AXYOM name", systemImage: "arrow.uturn.backward") } }
+                    }
+                }
+                Text("Press and hold a computer to name it. Names stay on this iPhone.").font(.footnote).foregroundStyle(Theme.muted)
+            }
+            .padding(16)
+            .renameAlert($renaming, text: $renameText, model: model)
+        }
+        .navigationTitle("Computers")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
+        .background(BrandBackdrop())
+    }
+
+    // MARK: Everything that waits for you on this PC
+
+    private var waitingScreen: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                let waiting = ProjectHome.waiting(model.visibleSessions)
+                waitingCards(waiting, showTitle: false, showProject: true)
+                if waiting.isEmpty { Text("Nothing is waiting for you.").font(.subheadline).foregroundStyle(Theme.muted).card() }
+            }
+            .padding(16)
+        }
+        .navigationTitle("Needs you")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
+        .background(BrandBackdrop())
+    }
+
+    // MARK: One project: needs you, working, recent
+
+    private func projectScreen(_ id: String) -> some View {
+        let board = model.board(project: id, recentLimit: 40)
+        let name = FleetBoard.projectName(id)
+        let q = search.trimmingCharacters(in: .whitespaces)
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                searchField
+                if !q.isEmpty {
+                    ForEach(treeSections(project: id)) { treeSection($0) }
+                } else {
+                    waitingCards(board.waiting, showTitle: true, showProject: false)
+                    if !board.working.isEmpty { workingSection(board.working) }
+                    if !board.recent.isEmpty { recentSection(board.recent) }
+                    if board.waiting.isEmpty && board.working.isEmpty && board.recent.isEmpty { emptyState("sessions") }
+                }
+            }
+            .padding(.horizontal, 16).padding(.bottom, 24)
+        }
+        .scrollIndicators(.hidden)
+        .refreshable { try? await model.client?.refreshIndex() }
+        .navigationTitle(name)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { openNew(project: id) } label: { Image(systemName: "plus") }
+                    .disabled(!pcOnline)
+                    .accessibilityLabel("New session in this project")
+            }
+        }
+        .background(BrandBackdrop())
+        .onDisappear { search = "" }
     }
 
     private func waitingSection(_ sessions: [FleetSession]) -> some View {
@@ -220,10 +369,10 @@ struct ComandoView: View {
 
     private func workingSection(_ sessions: [FleetSession]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("A trabalhar · \(sessions.count)").sectionLabel()
+            Text("Working \u{00B7} \(sessions.count)").sectionLabel()
             VStack(spacing: 0) {
                 ForEach(Array(sessions.enumerated()), id: \.element.id) { index, s in
-                    NavigationLink(value: s.id) { row(s, trailing: "A trabalhar", tint: Theme.green) }.buttonStyle(.plain)
+                    NavigationLink(value: s.id) { row(s, trailing: "Working", tint: Theme.green) }.buttonStyle(.plain)
                         .contextMenu { sessionMenu(s) }
                     if index < sessions.count - 1 { Divider().overlay(Theme.border) }
                 }
@@ -235,7 +384,7 @@ struct ComandoView: View {
 
     private func recentSection(_ sessions: [FleetSession]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Recentes").sectionLabel()
+            Text("Recent").sectionLabel()
             VStack(spacing: 0) {
                 ForEach(Array(sessions.enumerated()), id: \.element.id) { index, s in
                     NavigationLink(value: s.id) {
@@ -266,10 +415,10 @@ struct ComandoView: View {
         .contentShape(Rectangle())
     }
 
-    private var emptyState: some View {
+    private func emptyState(_ what: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Ainda sem sessões").font(.headline).foregroundStyle(Theme.text)
-            Text(pcOnline ? "Começa uma no PC com \"Nova sessão\"." : "Quando o PC ligar, as sessões aparecem aqui.")
+            Text("No \(what) yet").font(.headline).foregroundStyle(Theme.text)
+            Text(pcOnline ? "Start a session with the + button." : "When the PC is online, it shows up here.")
                 .font(.subheadline).foregroundStyle(Theme.muted)
         }
         .card()
@@ -306,12 +455,12 @@ struct ComandoView: View {
     private var searchField: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass").foregroundStyle(Theme.muted)
-            TextField("Procurar sessões", text: $search)
+            TextField("Search", text: $search)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 .foregroundStyle(Theme.text)
             if !search.isEmpty {
                 Button { search = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.muted) }
-                    .accessibilityLabel("Limpar pesquisa")
+                    .accessibilityLabel("Clear search")
             }
         }
         .padding(.horizontal, 14).frame(minHeight: 44)
@@ -319,7 +468,7 @@ struct ComandoView: View {
     }
 
     /// All sessions of the chosen project, nested and grouped by day like the PC.
-    private var treeSections: [SessionTree.Section] {
+    private func treeSections(project: String?) -> [SessionTree.Section] {
         let q = search.trimmingCharacters(in: .whitespaces).lowercased()
         let all = model.visibleSessions.filter { project == nil || $0.projectId == project }
         let match: (FleetSession) -> Bool = {
@@ -433,11 +582,11 @@ struct ComandoView: View {
         showNew = true
     }
 
-    /// "À tua espera": what is asked, and Permitir when it is a single plain permission.
-    @ViewBuilder private func waitingCards(_ sessions: [FleetSession]) -> some View {
+    /// "Needs you": what is asked, and Allow when it is a single plain permission.
+    @ViewBuilder private func waitingCards(_ sessions: [FleetSession], showTitle: Bool, showProject: Bool) -> some View {
         if !sessions.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                Text("À tua espera").sectionLabel(Theme.text)
+                if showTitle { Text("Needs you").sectionLabel(Theme.text) }
                 ForEach(sessions) { s in
                     let req = model.pendingRequests[s.id]
                     NavigationLink(value: s.id) {
@@ -453,6 +602,19 @@ struct ComandoView: View {
     }
 }
 
+/// Alert to give a PC a name on this iPhone.
+private extension View {
+    func renameAlert(_ renaming: Binding<PCChoice?>, text: Binding<String>, model: AppModel) -> some View {
+        alert("Name this PC", isPresented: Binding(get: { renaming.wrappedValue != nil }, set: { if !$0 { renaming.wrappedValue = nil } })) {
+            TextField("e.g. Office", text: text)
+            Button("Save") {
+                if let r = renaming.wrappedValue { model.pcNicknames[r.id] = text.wrappedValue.trimmingCharacters(in: .whitespaces) }
+                renaming.wrappedValue = nil
+            }
+            Button("Cancel", role: .cancel) { renaming.wrappedValue = nil }
+        } message: { Text("Only on this iPhone. To rename it in AXYOM itself, use the desktop settings.") }
+    }
+}
 
 /// Same colours as the desktop sidebar: yellow needs you, green working, blue done and unread.
 struct StatusDot: View {
