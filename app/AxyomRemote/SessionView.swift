@@ -1080,7 +1080,7 @@ struct SessionView: View {
             failure = nil
             model.cache.saveTranscript(allItems, sessionId: sessionId)
         } catch {
-            if allItems.isEmpty { failure = "Could not read this session. Pull down to try again." }
+            if allItems.isEmpty { failure = "Could not read this session (\(error.localizedDescription)). Pull down to try again." }
         }
         loading = false
     }

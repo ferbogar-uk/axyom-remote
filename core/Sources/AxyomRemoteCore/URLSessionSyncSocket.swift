@@ -11,6 +11,8 @@ public final class URLSessionSyncSocket: SyncSocket, @unchecked Sendable {
 
     public init(url: URL, session: URLSession = .shared) {
         task = session.webSocketTask(with: url)
+        // The default limit is 1 MiB per message; a page of a long session is bigger and made the read fail.
+        task.maximumMessageSize = 32 * 1024 * 1024
         task.resume()
     }
 
