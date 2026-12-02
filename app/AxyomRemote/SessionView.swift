@@ -60,7 +60,44 @@ struct SessionView: View {
     @State private var commitMessages: [String: String] = [:]
 
     private var session: FleetSession? { model.snapshot.sessions.first { $0.id == sessionId } }
-    private var visible: [ChatLine] { ChatLines.build(allItems, provider: session?.provider ?? "", includeSteps: true) }
+    // Everything derived from the transcript is built once per change, not on every redraw
+    // (scrolling redraws the screen many times a second; rebuilding the whole chat each time made it slow).
+    @State private var visible: [ChatLine] = []
+    @State private var rowList: [Row] = []
+    @State private var pendingPerms: [PendingPermission] = []
+    @State private var pendingQuestions: [PendingQuestion] = []
+    @State private var pendingPlans: [PendingPlan] = []
+    @State private var pendingCommits: [PendingCommit] = []
+    @State private var activityLabel = ""
+    @State private var latestModel: String?
+    @State private var askedTexts: Set<String> = []
+    @State private var shownRows = 60
+
+    private var buildKey: String {
+        "\(allItems.count)|\(allItems.last?.id ?? "")|\(allItems.last?.raw.count ?? 0)|\(session?.provider ?? "")"
+    }
+
+    private func rebuild() {
+        let lines = ChatLines.build(allItems, provider: session?.provider ?? "", includeSteps: true)
+        visible = lines
+        var out: [Row] = []
+        for line in lines {
+            if line.isStep, case .steps(var run)? = out.last {
+                run.append(line)
+                out[out.count - 1] = .steps(run)
+            } else {
+                out.append(line.isStep ? .steps([line]) : .message(line))
+            }
+        }
+        rowList = out
+        pendingPerms = PendingPrompts.permissions(in: allItems)
+        pendingQuestions = PendingPrompts.questions(in: allItems)
+        pendingPlans = PendingPrompts.plans(in: allItems)
+        pendingCommits = PendingPrompts.commits(in: allItems)
+        activityLabel = AgentActivity.current(allItems)
+        latestModel = ModelInfo.latest(in: allItems)
+        askedTexts = Set(allItems.filter { $0.direction == "input" }.map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) })
+    }
 
     /// Messages, with runs of consecutive tool steps folded into one group.
     private enum Row: Identifiable {
@@ -74,18 +111,8 @@ struct SessionView: View {
         }
     }
 
-    private var rows: [Row] {
-        var out: [Row] = []
-        for line in visible {
-            if line.isStep, case .steps(var run)? = out.last {
-                run.append(line)
-                out[out.count - 1] = .steps(run)
-            } else {
-                out.append(line.isStep ? .steps([line]) : .message(line))
-            }
-        }
-        return out
-    }
+    /// Only the newest rows are drawn; older ones appear with "Show earlier".
+    private var rows: [Row] { Array(rowList.suffix(shownRows)) }
     private var online: Bool { model.pcStatus.isOnline }
 
     var body: some View {
@@ -97,6 +124,12 @@ struct SessionView: View {
                         OfflineBanner(message: model.snapshot.lastError)
                     } else if let failure {
                         Text(failure).font(.subheadline).foregroundStyle(Theme.danger).card()
+                    }
+                    if rowList.count > shownRows {
+                        Button { shownRows += 60 } label: {
+                            Text("Show earlier (\(rowList.count - shownRows))").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }
                     }
                     ForEach(rows) { row in
                         switch row {
@@ -116,12 +149,12 @@ struct SessionView: View {
                         MarkdownText(text: live + " ▍")
                             .frame(maxWidth: .infinity, alignment: .leading)
                     } else if session?.isExecuting == true {
-                        WorkingLine(label: AgentActivity.current(allItems))
+                        WorkingLine(label: activityLabel)
                     }
-                    ForEach(PendingPrompts.permissions(in: allItems)) { permissionCard($0) }
-                    ForEach(PendingPrompts.questions(in: allItems)) { questionCard($0) }
-                    ForEach(PendingPrompts.plans(in: allItems)) { planCard($0) }
-                    ForEach(PendingPrompts.commits(in: allItems)) { commitCard($0) }
+                    ForEach(pendingPerms) { permissionCard($0) }
+                    ForEach(pendingQuestions) { questionCard($0) }
+                    ForEach(pendingPlans) { planCard($0) }
+                    ForEach(pendingCommits) { commitCard($0) }
                     if let notice { Text(notice).font(.footnote).foregroundStyle(Theme.green) }
                     if let actionError { Text(actionError).font(.subheadline).foregroundStyle(Theme.danger).card() }
                     Color.clear.frame(height: 1).id("end")
@@ -145,6 +178,7 @@ struct SessionView: View {
                 .onEnded { _ in dragging = false })
             .scrollDismissesKeyboard(.interactively)
             .contentBehindBar($contentUnderBar)
+            .onChange(of: buildKey) { _, _ in rebuild() }
             .onChange(of: allItems.count) { old, new in
                 // New messages: follow them when auto-scroll is on; otherwise count them.
                 if follow || old == 0 {
@@ -160,6 +194,7 @@ struct SessionView: View {
             }
             .onChange(of: scrollTarget) { _, id in
                 guard let id else { return }
+                shownRows = max(shownRows, rowList.count)
                 withAnimation { proxy.scrollTo(id, anchor: .center) }
             }
             .overlay(alignment: .bottom) {
@@ -548,7 +583,7 @@ struct SessionView: View {
 
     /// Exact model from the transcript (e.g. "Opus 5.5"), else the index's family name.
     private var modelLabel: String {
-        ModelInfo.display(ModelInfo.latest(in: allItems)) ?? ModelName.display(session?.model, provider: session?.provider)
+        ModelInfo.display(latestModel) ?? ModelName.display(session?.model, provider: session?.provider)
     }
 
     private var desktopModels: [PlanUsage.ModelChoice] { model.snapshot.planUsage.first(where: { !$0.models.isEmpty })?.models ?? [] }
@@ -613,7 +648,7 @@ struct SessionView: View {
     /// Prompts waiting for the agent: the PC's queue plus the ones this phone just
     /// sent while it was busy, until they show up in the conversation.
     private var queuedPrompts: [QueuedPreview] {
-        let asked = Set(allItems.filter { $0.direction == "input" }.map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) })
+        let asked = askedTexts
         var out = session?.queued ?? []
         for q in localQueued where !out.contains(where: { $0.id == q.id || $0.text == q.text }) { out.append(q) }
         return out.filter { !asked.contains($0.text) && !removedQueued.contains($0.id) }
@@ -1073,12 +1108,19 @@ struct SessionView: View {
 
     // MARK: Loading
 
+    /// Saves the conversation for offline reading without blocking the screen.
+    private func persistCache() {
+        let items = allItems, id = sessionId, cache = model.cache
+        Task.detached(priority: .utility) { cache.saveTranscript(items, sessionId: id) }
+    }
+
     private func fullLoad() async {
         guard let client = model.client else { return }
         do {
-            allItems = try await client.loadTranscript(sessionId: sessionId)
+            // A very long session is cut to its newest rows: all of it in memory made the app slow and crash.
+            allItems = Array(try await client.loadTranscript(sessionId: sessionId).suffix(1500))
             failure = nil
-            model.cache.saveTranscript(allItems, sessionId: sessionId)
+            persistCache()
         } catch {
             if allItems.isEmpty { failure = "Could not read this session (\(error.localizedDescription)). Pull down to try again." }
         }
@@ -1130,7 +1172,8 @@ struct SessionView: View {
         let before = ChatLines.build(allItems, provider: provider).filter { !$0.mine }.map(\.text)
         allItems.append(contentsOf: added)
         allItems.sort { $0.sequence < $1.sequence }
-        model.cache.saveTranscript(allItems, sessionId: sessionId)
+        if allItems.count > 2000 { allItems = Array(allItems.suffix(1500)) }
+        persistCache()
         if added.contains(where: { $0.direction == "output" }) { notice = nil }
         let id = sessionId
         Task { try? await model.client?.markRead(sessionId: id) }
