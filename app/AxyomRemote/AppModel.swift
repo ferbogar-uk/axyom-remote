@@ -95,12 +95,12 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Push to this phone with the app closed: "a registar", "ativo", "servidor sem chave", "recusado".
+    /// Push to this phone with the app closed: "a registar", "ativo", "server has no key", "recusado".
     var pushStatus: String {
         if PushBridge.shared.failed { return "iPhone recusou" }
         switch snapshot.pushReady {
         case true?: return "ativo"
-        case false?: return "servidor sem chave"
+        case false?: return "server has no key"
         case nil: return PushBridge.shared.token == nil ? "por ativar" : "a registar"
         }
     }
@@ -152,10 +152,10 @@ final class AppModel: ObservableObject {
 
     static func describePending(_ items: [TranscriptItem]) -> (text: String, canAllow: Bool) {
         if let q = PendingPrompts.questions(in: items).last { return ("Pergunta: " + (q.questions.first?.question ?? "responde na app"), false) }
-        if PendingPrompts.plans(in: items).last != nil { return ("Quer aprovação de um plano.", false) }
-        if let c = PendingPrompts.commits(in: items).last { return ("Propõe um commit: " + c.message, false) }
+        if PendingPrompts.plans(in: items).last != nil { return ("Wants approval of a plan.", false) }
+        if let c = PendingPrompts.commits(in: items).last { return ("Proposes a commit: " + c.message, false) }
         let perms = PendingPrompts.permissions(in: items)
-        guard let p = perms.last else { return ("Abre para ver o pedido.", false) }
+        guard let p = perms.last else { return ("Open to see the request.", false) }
         let canAllow: Bool
         if case .answer = NotificationAnswer.decide(items, allow: true) { canAllow = true } else { canAllow = false }
         return ((p.isDestructive ? "Pedido destrutivo: " : "Quer correr: ") + NotificationAnswer.describe(p), canAllow)
@@ -183,15 +183,15 @@ final class AppModel: ObservableObject {
             content.title = allowed ? "Permitido" : "Recusado"
             content.body = what
         case .openApp(let reason):
-            content.title = "Abre a app para responder"
+            content.title = "Open the app to answer"
             content.body = reason
             content.sound = .default
         case .nothingPending:
-            content.title = "Já não há nada à espera"
-            content.body = "O pedido já foi respondido."
+            content.title = "Nothing is waiting any more"
+            content.body = "The request has already been answered."
         case .offline:
-            content.title = "Não consegui responder"
-            content.body = "O PC não respondeu. Abre a app para tentar outra vez."
+            content.title = "Could not answer"
+            content.body = "The PC did not answer. Open the app to try again."
             content.sound = .default
         }
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "answer-\(sessionId)", content: content, trigger: nil))
@@ -232,11 +232,11 @@ final class AppModel: ObservableObject {
             pairingError = nil
             connect(payload)
         } catch PairingPayload.ParseError.notAxyomCode {
-            pairingError = "Este código não é do AXYOM Remote. O QR do ecrã de Sincronização do PC é o formato antigo do Nimbalyst; o PC ainda tem de mostrar o código novo (axyom-pair)."
+            pairingError = "This code is not from AXYOM Remote. The QR on the PC's Sync screen is the old Nimbalyst format; the PC still has to show the new code (axyom-pair)."
         } catch PairingPayload.ParseError.expired {
-            pairingError = "Este código já expirou. Gera outro no PC."
+            pairingError = "This code has expired. Generate another on the PC."
         } catch {
-            pairingError = "Este código não é válido. Gera outro no PC."
+            pairingError = "This code is not valid. Generate another on the PC."
         }
     }
 
@@ -280,10 +280,10 @@ final class AppModel: ObservableObject {
                 let content = UNMutableNotificationContent()
                 content.title = "\(plan.label) a \(Int(w.percent.rounded()))%"
                 let window = UsagePace.duration(of: w.name)?.label ?? w.name
-                var body = "Janela de \(window) quase no limite. O agente pode parar."
+                var body = "\(window) window almost at the limit. The agent may stop."
                 if let r = w.resetsAt, let d = iso.date(from: r) {
                     let h = Int(max(0, d.timeIntervalSinceNow) / 3600), m = Int(max(0, d.timeIntervalSinceNow).truncatingRemainder(dividingBy: 3600) / 60)
-                    body += h > 0 ? " Renova em \(h)h \(m)min." : " Renova em \(m)min."
+                    body += h > 0 ? " Renews in \(h)h \(m)min." : " Renews in \(m)min."
                 }
                 content.body = body
                 content.sound = .default
@@ -295,7 +295,7 @@ final class AppModel: ObservableObject {
     /// A prompt just went to this session from the phone: show it in the Dynamic Island.
     func sessionPrompted(_ sessionId: String) {
         guard let s = snapshot.sessions.first(where: { $0.id == sessionId }) else {
-            UserDefaults.standard.set("Sessão não encontrada na lista ao enviar.", forKey: "liveActivityResult")
+            UserDefaults.standard.set("Session not found in the list when sending.", forKey: "liveActivityResult")
             return
         }
         LiveActivities.shared.start(for: s, waitingCount: snapshot.sessions.filter { $0.hasPendingPrompt && !$0.isArchived }.count)
@@ -360,7 +360,7 @@ final class AppModel: ObservableObject {
     private func connect(_ payload: PairingPayload) {
         askNotificationPermission()
         guard let crypto = try? SyncCrypto(seed: payload.seed, memberId: payload.member) else {
-            pairingError = "Não consegui preparar a cifra com este código."
+            pairingError = "Could not set up encryption with this code."
             return
         }
         let nowMs = Date().timeIntervalSince1970 * 1000

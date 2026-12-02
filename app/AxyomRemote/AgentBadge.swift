@@ -66,9 +66,9 @@ struct PlanUsageStrip: View {
         if let latest = usage.first, !latest.plans.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text("Uso do plano").sectionLabel()
+                    Text("Plan usage").sectionLabel()
                     Spacer()
-                    Text("atualizado \(RelativeAge.portuguese(from: latest.updatedDate))").font(.caption).foregroundStyle(Theme.muted)
+                    Text("updated \(RelativeAge.english(from: latest.updatedDate))").font(.caption).foregroundStyle(Theme.muted)
                 }
                 ForEach(latest.plans) { plan in
                     VStack(alignment: .leading, spacing: 4) {
@@ -76,7 +76,7 @@ struct PlanUsageStrip: View {
                             Text(plan.label).font(.subheadline).foregroundStyle(Theme.text)
                             Spacer()
                             if let reset = plan.nextReset, reset > Date() {
-                                Text("renova \(Self.until(reset))").font(.caption).foregroundStyle(Theme.muted)
+                                Text("renews \(Self.until(reset))").font(.caption).foregroundStyle(Theme.muted)
                             }
                             Text("\(Int(plan.percent.rounded()))%").font(.subheadline.monospacedDigit().weight(.semibold))
                                 .foregroundStyle(Self.tint(plan.percent))
@@ -103,16 +103,16 @@ struct PlanUsageStrip: View {
 
     static func until(_ date: Date) -> String {
         let minutes = max(0, Int(date.timeIntervalSinceNow / 60))
-        if minutes < 60 { return "em \(minutes) min" }
+        if minutes < 60 { return "in \(minutes) min" }
         let hours = minutes / 60
-        return hours < 48 ? "em \(hours) h" : "em \(hours / 24) dias"
+        return hours < 48 ? "in \(hours) h" : "in \(hours / 24) days"
     }
 }
 
 /// "claude-code:opus" -> "Opus", "gemini-2.5-flash" -> "Gemini 2.5 Flash".
 enum ModelName {
     static func display(_ model: String?, provider: String?) -> String {
-        guard var m = model, !m.isEmpty else { return provider.map { ProviderName.display($0) } ?? "Modelo" }
+        guard var m = model, !m.isEmpty else { return provider.map { ProviderName.display($0) } ?? "Model" }
         if let colon = m.lastIndex(of: ":") { m = String(m[m.index(after: colon)...]) }
         let words = m.replacingOccurrences(of: "-", with: " ").replacingOccurrences(of: "_", with: " ")
             .split(separator: " ").map { w -> String in

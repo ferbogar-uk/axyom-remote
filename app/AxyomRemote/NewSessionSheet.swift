@@ -36,15 +36,15 @@ struct NewSessionSheet: View {
         VStack(alignment: .leading, spacing: 18) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(parent != nil ? "Novo sub-agente" : manager ? "Nova sessão gestora" : "Nova sessão no PC").font(.title3.bold()).foregroundStyle(Theme.text)
-                    if let parent { Text("de \(parent.title)").font(.footnote).foregroundStyle(Theme.muted).lineLimit(1) }
-                    else if manager { Text("Coordena sub-agentes no mesmo projeto").font(.footnote).foregroundStyle(Theme.muted) }
+                    Text(parent != nil ? "New sub-agent" : manager ? "New manager session" : "New session on the PC").font(.title3.bold()).foregroundStyle(Theme.text)
+                    if let parent { Text("of \(parent.title)").font(.footnote).foregroundStyle(Theme.muted).lineLimit(1) }
+                    else if manager { Text("Coordinates sub-agents in the same project").font(.footnote).foregroundStyle(Theme.muted) }
                 }
                 Spacer()
-                Button("Cancelar") { dismiss() }.foregroundStyle(Theme.muted).frame(minHeight: 44)
+                Button("Cancel") { dismiss() }.foregroundStyle(Theme.muted).frame(minHeight: 44)
             }
             VStack(alignment: .leading, spacing: 8) {
-                Text("Projeto").font(.footnote).foregroundStyle(Theme.muted)
+                Text("Project").font(.footnote).foregroundStyle(Theme.muted)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(board.projects) { p in
@@ -60,8 +60,8 @@ struct NewSessionSheet: View {
                 }
             }
             VStack(alignment: .leading, spacing: 8) {
-                Text("Agente").font(.footnote).foregroundStyle(Theme.muted)
-                Picker("Agente", selection: $agent) {
+                Text("Agent").font(.footnote).foregroundStyle(Theme.muted)
+                Picker("Agent", selection: $agent) {
                     ForEach(Self.agents, id: \.self) { Text(ProviderName.display($0.providerId)).tag($0) }
                 }
                 .pickerStyle(.segmented)
@@ -69,7 +69,7 @@ struct NewSessionSheet: View {
                 if !models.isEmpty {
                     Menu {
                         Button { modelId = nil } label: {
-                            if modelId == nil { Label("O padrão do PC", systemImage: "checkmark") } else { Text("O padrão do PC") }
+                            if modelId == nil { Label("PC default", systemImage: "checkmark") } else { Text("PC default") }
                         }
                         ForEach(models) { m in
                             Button { modelId = m.id } label: {
@@ -78,8 +78,8 @@ struct NewSessionSheet: View {
                         }
                     } label: {
                         HStack(spacing: 6) {
-                            Text("Modelo").foregroundStyle(Theme.muted)
-                            Text(models.first(where: { $0.id == modelId })?.name ?? "O padrão do PC").foregroundStyle(Theme.text)
+                            Text("Model").foregroundStyle(Theme.muted)
+                            Text(models.first(where: { $0.id == modelId })?.name ?? "PC default").foregroundStyle(Theme.text)
                             Image(systemName: "chevron.down").font(.caption2.weight(.semibold)).foregroundStyle(Theme.muted)
                         }
                         .font(.subheadline)
@@ -89,7 +89,7 @@ struct NewSessionSheet: View {
                 }
             }
             VStack(alignment: .leading, spacing: 8) {
-                Text("O que queres que faça?").font(.footnote).foregroundStyle(Theme.muted)
+                Text("What should it do?").font(.footnote).foregroundStyle(Theme.muted)
                 TextEditor(text: $prompt)
                     .scrollContentBackground(.hidden)
                     .foregroundStyle(Theme.text)
@@ -100,10 +100,10 @@ struct NewSessionSheet: View {
             }
             if let failure { Text(failure).font(.subheadline).foregroundStyle(Theme.danger) }
             Spacer(minLength: 0)
-            Button(sending ? "A pedir ao PC…" : "Começar no PC") { Task { await start() } }
+            Button(sending ? "Asking the PC…" : "Start on the PC") { Task { await start() } }
                 .buttonStyle(PrimaryButtonStyle())
                 .disabled(!canStart)
-            Text("O PC tem 30 segundos para responder. Se não responder, dizemos-te aqui.")
+            Text("The PC has 30 seconds to answer. If it does not, we tell you here.")
                 .font(.footnote).foregroundStyle(Theme.muted).frame(maxWidth: .infinity)
         }
         .padding(20)
@@ -128,11 +128,11 @@ struct NewSessionSheet: View {
             )
             dismiss()
         } catch RemoteClient.ClientError.timeout {
-            failure = "O PC não respondeu em 30 segundos. Confirma que o AXYOM está aberto."
+            failure = "The PC did not answer in 30 seconds. Check that AXYOM is open."
         } catch RemoteClient.ClientError.refused(let why) {
             failure = "O PC recusou: \(why)"
         } catch {
-            failure = "Não consegui falar com o PC. Tenta outra vez."
+            failure = "Could not reach the PC. Try again."
         }
     }
 }

@@ -45,7 +45,7 @@ struct UsageRings: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("\(p.label): \(Int(r.percent.rounded())) por cento")
+                    .accessibilityLabel("\(p.label): \(Int(r.percent.rounded())) percent")
                 }
             }
             .padding(.horizontal, 12).padding(.vertical, 4)
@@ -90,26 +90,26 @@ struct PlanUsageSheet: View {
     }
 
     private func renews(_ d: Date?) -> String {
-        guard let d else { return "Renovação desconhecida" }
+        guard let d else { return "Renewal unknown" }
         let s = max(0, d.timeIntervalSinceNow)
-        if s < 60 { return "Renova agora" }
+        if s < 60 { return "Renews now" }
         let days = Int(s / 86_400), hours = Int(s.truncatingRemainder(dividingBy: 86_400) / 3600), mins = Int(s.truncatingRemainder(dividingBy: 3600) / 60)
-        if days > 0 { return "Renova em \(days)d \(hours)h" }
-        if hours > 0 { return "Renova em \(hours)h \(mins)min" }
-        return "Renova em \(mins)min"
+        if days > 0 { return "Renews in \(days)d \(hours)h" }
+        if hours > 0 { return "Renews in \(hours)h \(mins)min" }
+        return "Renews in \(mins)min"
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
                 AgentBadge(provider: plan.id)
-                Text("Uso \(plan.label)").font(.title3.weight(.semibold)).foregroundStyle(Theme.text)
+                Text("Usage \(plan.label)").font(.title3.weight(.semibold)).foregroundStyle(Theme.text)
                 Spacer()
                 Button { dismiss() } label: {
                     Image(systemName: "xmark").font(.body.weight(.semibold)).foregroundStyle(Theme.muted)
                         .frame(width: 44, height: 44)
                 }
-                .accessibilityLabel("Fechar")
+                .accessibilityLabel("Close")
             }
             .padding(.bottom, 8)
             let windows = plan.windows.isEmpty ? [PlanUsage.Window(name: plan.label, percent: plan.percent, resetsAt: nil)] : plan.windows
@@ -119,12 +119,12 @@ struct PlanUsageSheet: View {
                     HStack(alignment: .firstTextBaseline) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(w.name).font(.headline).foregroundStyle(Theme.text)
-                            if let label = r.windowLabel { Text("Janela de \(label)").font(.caption).foregroundStyle(Theme.muted) }
+                            if let label = r.windowLabel { Text("\(label) window").font(.caption).foregroundStyle(Theme.muted) }
                         }
                         Spacer()
                         VStack(alignment: .trailing, spacing: 0) {
                             Text("\(Int(r.percent.rounded()))%").font(.title2.monospacedDigit().weight(.semibold)).foregroundStyle(UsageRings.color(r.status))
-                            Text("usado").font(.caption2).foregroundStyle(Theme.muted)
+                            Text("used").font(.caption2).foregroundStyle(Theme.muted)
                         }
                     }
                     GeometryReader { g in
@@ -142,7 +142,7 @@ struct PlanUsageSheet: View {
                         Text(renews(r.resetsAt)).font(.caption)
                         Spacer()
                         if let mark = r.mark {
-                            Text("Ritmo: até \(Int((mark * 100).rounded()))% agora").font(.caption)
+                            Text("Pace: up to \(Int((mark * 100).rounded()))% now").font(.caption)
                         }
                     }
                     .foregroundStyle(Theme.muted)
@@ -172,7 +172,7 @@ struct UsagePill: View {
     }
 }
 
-/// "À tua espera" card that says what is asked and offers Permitir / Ver.
+/// "Needs you" card that says what is asked and offers Allow / View.
 struct WaitingCard: View {
     let session: FleetSession
     let request: String?
@@ -188,16 +188,16 @@ struct WaitingCard: View {
                     Text("\(ProviderName.display(session.provider)) · \(session.projectName)").font(.caption).foregroundStyle(Theme.muted).lineLimit(1)
                 }
             }
-            Text(request ?? "A ler o pedido…")
+            Text(request ?? "Reading the request…")
                 .font(.subheadline).foregroundStyle(Theme.textSoft).lineLimit(2)
             HStack(spacing: 10) {
                 if let onAllow, request != nil {
                     Button(action: onAllow) {
-                        Text("Permitir").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.onAccent)
+                        Text("Allow").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.onAccent)
                             .frame(maxWidth: .infinity, minHeight: 40).background(Theme.accent, in: Capsule())
                     }
                 }
-                Text("Ver pedido").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
+                Text("View request").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
                     .frame(maxWidth: .infinity, minHeight: 40).background(Theme.text.opacity(0.08), in: Capsule())
             }
         }

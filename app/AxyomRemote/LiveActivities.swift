@@ -12,7 +12,7 @@ final class LiveActivities {
     weak var client: RemoteClient?
     /// What happened the last time we tried, shown in Settings so a silent failure has a reason.
     private(set) var lastResult: String {
-        get { UserDefaults.standard.string(forKey: "liveActivityResult") ?? "Ainda não tentou arrancar." }
+        get { UserDefaults.standard.string(forKey: "liveActivityResult") ?? "Has not tried to start yet." }
         set { UserDefaults.standard.set(newValue, forKey: "liveActivityResult") }
     }
     private var startedAt: [String: Date] = [:]
@@ -30,9 +30,9 @@ final class LiveActivities {
 
     /// You just sent a prompt to this session from the phone.
     func start(for s: FleetSession, waitingCount: Int) {
-        guard Prefs.liveActivity else { lastResult = "Desligada nas Definições da app."; return }
+        guard Prefs.liveActivity else { lastResult = "Turned off in the app's Settings."; return }
         guard ActivityAuthorizationInfo().areActivitiesEnabled else {
-            lastResult = "O iPhone não permite Atividades em Direto para esta app (Definições do iPhone › AXYOM Remote)."
+            lastResult = "The iPhone does not allow Live Activities for this app (iPhone Settings › AXYOM Remote)."
             return
         }
         var st = Self.state(for: s, waitingCount: waitingCount)
@@ -40,7 +40,7 @@ final class LiveActivities {
         if let a = current(s.id) {
             startedAt[s.id] = Date()
             Task { await a.update(ActivityContent(state: st, staleDate: nil)) }
-            lastResult = "Atualizada (já existia)."
+            lastResult = "Updated (it already existed)."
             return
         }
         let attrs = SessionActivityAttributes(sessionId: s.id, title: s.title, provider: s.provider)
@@ -48,10 +48,10 @@ final class LiveActivities {
             let a = try Activity.request(attributes: attrs, content: ActivityContent(state: st, staleDate: nil), pushType: .token)
             startedAt[s.id] = Date()
             watchToken(a)
-            lastResult = "Arrancou às \(Date().formatted(date: .omitted, time: .shortened))."
+            lastResult = "Started at \(Date().formatted(date: .omitted, time: .shortened))."
         } catch {
             // The session still works; the reason is kept so Settings can show it.
-            lastResult = "Falhou ao arrancar: \(error.localizedDescription)"
+            lastResult = "Failed to start: \(error.localizedDescription)"
         }
     }
 

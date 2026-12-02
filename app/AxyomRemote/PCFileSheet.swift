@@ -33,7 +33,7 @@ struct PCFileSheet: View {
             .background(Theme.background.ignoresSafeArea())
             .navigationTitle(name)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Fechar") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Close") { dismiss() } } }
         }
         .onAppear {
             if FilePreview.canPreview(path) || FilePreview.canText(path) { model.requestPreview(sessionId: sessionId, path: path, target: target) }
@@ -42,14 +42,14 @@ struct PCFileSheet: View {
 
     @ViewBuilder private var content: some View {
         if !FilePreview.canPreview(path), !FilePreview.canText(path) {
-            note("O PC só envia imagens, PDFs e ficheiros de texto ou código. Este tipo não se vê no iPhone.", icon: "doc.text")
+            note("The PC only sends images, PDFs and text or code files. This type cannot be viewed on the iPhone.", icon: "doc.text")
         } else if let file = model.fileTexts[key] {
             ScrollView([.horizontal, .vertical]) {
                 Text(file.text).font(.system(.caption, design: .monospaced)).foregroundStyle(Theme.text)
                     .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(10)
             }
             .background(Theme.elevated, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            if file.truncated { Text("Ficheiro grande: só o início (200 KB).").font(.caption).foregroundStyle(Theme.muted) }
+            if file.truncated { Text("Large file: only the start (200 KB).").font(.caption).foregroundStyle(Theme.muted) }
         } else if let data = model.filePreviews[key], let image = UIImage(data: data) {
             ScrollView([.horizontal, .vertical]) {
                 Image(uiImage: image).resizable().scaledToFit().frame(maxWidth: .infinity)
@@ -57,12 +57,12 @@ struct PCFileSheet: View {
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         } else if model.previewFailed.contains(key) {
             VStack(spacing: 10) {
-                note("O PC não enviou a pré-visualização. Pode ser um AXYOM desatualizado no PC, o ficheiro estar fora do projeto, ser grande demais ou o PC estar desligado.", icon: "exclamationmark.triangle")
-                Button("Tentar outra vez") { model.requestPreview(sessionId: sessionId, path: path, target: target) }
+                note("The PC did not send the preview. It may be an outdated AXYOM on the PC, the file may be outside the project or too large, or the PC may be offline.", icon: "exclamationmark.triangle")
+                Button("Try again") { model.requestPreview(sessionId: sessionId, path: path, target: target) }
                     .buttonStyle(.borderedProminent).tint(Theme.accent)
             }
         } else {
-            VStack(spacing: 10) { ProgressView(); Text("A pedir ao PC…").font(.subheadline).foregroundStyle(Theme.muted) }
+            VStack(spacing: 10) { ProgressView(); Text("Asking the PC…").font(.subheadline).foregroundStyle(Theme.muted) }
                 .frame(maxWidth: .infinity, minHeight: 160)
         }
     }

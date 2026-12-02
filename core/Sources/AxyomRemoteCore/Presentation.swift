@@ -30,17 +30,17 @@ public enum PCStatus: Equatable, Sendable {
     }
 }
 
-/// "há 12 min", in European Portuguese, for the offline banner and recent rows.
+/// "12 min ago", in English, for the offline banner and recent rows.
 public enum RelativeAge {
-    public static func portuguese(from date: Date, now: Date = Date()) -> String {
+    public static func english(from date: Date, now: Date = Date()) -> String {
         let seconds = max(0, Int(now.timeIntervalSince(date)))
-        if seconds < 60 { return "agora" }
+        if seconds < 60 { return "now" }
         let minutes = seconds / 60
-        if minutes < 60 { return "há \(minutes) min" }
+        if minutes < 60 { return "\(minutes) min ago" }
         let hours = minutes / 60
-        if hours < 24 { return "há \(hours) h" }
+        if hours < 24 { return "\(hours) h ago" }
         let days = hours / 24
-        return days == 1 ? "há 1 dia" : "há \(days) dias"
+        return days == 1 ? "1 day ago" : "\(days) days ago"
     }
 }
 

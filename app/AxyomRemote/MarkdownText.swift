@@ -10,7 +10,7 @@ struct MarkdownText: View {
     var color: Color = Theme.textSoft
     /// The session's folder, to turn paths written inside the project into tappable files.
     var projectRoot: String? = nil
-    /// Code blocks start folded ("Código · 12 linhas"); tapped ones open.
+    /// Code blocks start folded ("Code · 12 lines"); tapped ones open.
     @State private var openCode: Set<Int> = []
 
     private enum Block: Hashable {
@@ -90,7 +90,7 @@ struct MarkdownText: View {
             } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "chevron.left.forwardslash.chevron.right").font(.caption)
-                    Text("Código · \(lines) \(lines == 1 ? "linha" : "linhas")").font(.footnote)
+                    Text("Code \u{00B7} \(lines) \(lines == 1 ? "line" : "lines")").font(.footnote)
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right").font(.caption2.weight(.bold)).rotationEffect(.degrees(open ? 90 : 0))
                 }
@@ -99,7 +99,7 @@ struct MarkdownText: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(open ? "Esconder código" : "Mostrar código, \(lines) linhas")
+            .accessibilityLabel(open ? "Hide code" : "Show code, \(lines) lines")
             if open {
                 ScrollView(.horizontal, showsIndicators: false) {
                     Text(s).font(.system(.footnote, design: .monospaced)).foregroundStyle(Theme.text)

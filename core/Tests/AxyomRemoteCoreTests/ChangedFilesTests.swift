@@ -3,7 +3,7 @@ import XCTest
 
 final class ChangedFilesTests: XCTestCase {
     func step(_ id: String, _ path: String, old: String, new: String) -> ChatLine {
-        ChatLine(id: id, mine: false, text: "Editou", isStep: true, diff: FileDiff.edit(path: path, old: old, new: new))
+        ChatLine(id: id, mine: false, text: "Edited", isStep: true, diff: FileDiff.edit(path: path, old: old, new: new))
     }
 
     func testJoinsEditsOfTheSameFileAndOrdersByLatest() {

@@ -34,14 +34,14 @@ final class PresentationTests: XCTestCase {
     func testRelativeAgeInPortuguese() {
         let now = Date(timeIntervalSince1970: 1_000_000)
         func age(_ secondsAgo: Double) -> String {
-            RelativeAge.portuguese(from: now.addingTimeInterval(-secondsAgo), now: now)
+            RelativeAge.english(from: now.addingTimeInterval(-secondsAgo), now: now)
         }
-        XCTAssertEqual(age(10), "agora")
-        XCTAssertEqual(age(12 * 60), "há 12 min")
-        XCTAssertEqual(age(3 * 3600), "há 3 h")
-        XCTAssertEqual(age(86_400), "há 1 dia")
-        XCTAssertEqual(age(3 * 86_400), "há 3 dias")
-        XCTAssertEqual(age(-30), "agora")
+        XCTAssertEqual(age(10), "now")
+        XCTAssertEqual(age(12 * 60), "12 min ago")
+        XCTAssertEqual(age(3 * 3600), "3 h ago")
+        XCTAssertEqual(age(86_400), "1 day ago")
+        XCTAssertEqual(age(3 * 86_400), "3 days ago")
+        XCTAssertEqual(age(-30), "now")
     }
 
     func testProviderNames() {

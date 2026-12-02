@@ -33,7 +33,7 @@ struct RefCards: View {
             .frame(width: 120, height: 90)
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
-        .accessibilityLabel("Imagem: \(ref.title)")
+        .accessibilityLabel("Image: \(ref.title)")
     }
 
     @ViewBuilder private func card(_ ref: Refs.Ref) -> some View {
@@ -58,14 +58,14 @@ struct RefCards: View {
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
         if ref.kind == .web, let url = URL(string: ref.target) {
-            Link(destination: url) { content }.accessibilityLabel("Abrir \(ref.title)")
+            Link(destination: url) { content }.accessibilityLabel("Open \(ref.title)")
         } else {
             Button {
                 UIPasteboard.general.string = ref.target
                 copied = ref.target
             } label: { content }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(ref.title), no PC. Copiar caminho")
+            .accessibilityLabel("\(ref.title), on the PC. Copy path")
         }
     }
 

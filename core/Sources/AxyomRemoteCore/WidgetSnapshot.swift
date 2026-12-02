@@ -81,8 +81,8 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
         guard let date else { return nil }
         let s = max(0, date.timeIntervalSince(now))
         let d = Int(s / 86_400), h = Int(s.truncatingRemainder(dividingBy: 86_400) / 3_600), m = Int(s.truncatingRemainder(dividingBy: 3_600) / 60)
-        if d > 0 { return "renova em \(d)d" + (h > 0 ? " \(h)h" : "") }
-        if h > 0 { return "renova em \(h)h \(m)min" }
-        return "renova em \(m)min"
+        if d > 0 { return "renews in \(d)d" + (h > 0 ? " \(h)h" : "") }
+        if h > 0 { return "renews in \(h)h \(m)min" }
+        return "renews in \(m)min"
     }
 }

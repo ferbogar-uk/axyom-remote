@@ -20,13 +20,13 @@ public enum NotificationAnswer {
 
     public static func decide(_ items: [TranscriptItem], allow: Bool) -> Decision {
         let permissions = PendingPrompts.permissions(in: items)
-        if !PendingPrompts.questions(in: items).isEmpty { return .openApp(reason: "O agente fez uma pergunta.") }
-        if !PendingPrompts.plans(in: items).isEmpty { return .openApp(reason: "O agente quer aprovação de um plano.") }
-        if !PendingPrompts.commits(in: items).isEmpty { return .openApp(reason: "O agente propõe um commit.") }
+        if !PendingPrompts.questions(in: items).isEmpty { return .openApp(reason: "The agent asked a question.") }
+        if !PendingPrompts.plans(in: items).isEmpty { return .openApp(reason: "The agent wants approval of a plan.") }
+        if !PendingPrompts.commits(in: items).isEmpty { return .openApp(reason: "The agent proposes a commit.") }
         guard let p = permissions.last else { return .nothingPending }
-        if permissions.count > 1 { return .openApp(reason: "Há \(permissions.count) pedidos de permissão.") }
+        if permissions.count > 1 { return .openApp(reason: "There are \(permissions.count) permission requests.") }
         // Saying no is always safe; saying yes to something destructive needs the full card.
-        if allow && p.isDestructive { return .openApp(reason: "O pedido é destrutivo: confirma na app.") }
+        if allow && p.isDestructive { return .openApp(reason: "The request is destructive: confirm in the app.") }
         return .answer(p)
     }
 

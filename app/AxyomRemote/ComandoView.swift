@@ -101,7 +101,7 @@ struct ComandoView: View {
                     .shadow(color: Theme.shadow.opacity(Theme.shadowOpacity), radius: 8, x: 0, y: 3)
             }
             .disabled(!pcOnline)
-            .accessibilityLabel("Nova sessão")
+            .accessibilityLabel("New session")
             Button { showSettings = true } label: {
                 Image(systemName: "gearshape").font(.title3).foregroundStyle(Theme.text)
                     .frame(width: 44, height: 44)
@@ -109,16 +109,16 @@ struct ComandoView: View {
                     .overlay(Circle().strokeBorder(LinearGradient(colors: [Theme.bevelTop, Theme.bevelBottom], startPoint: .top, endPoint: .bottom), lineWidth: 1))
                     .shadow(color: Theme.shadow.opacity(Theme.shadowOpacity), radius: 8, x: 0, y: 3)
             }
-            .accessibilityLabel("Definições")
+            .accessibilityLabel("Settings")
         }
         .padding(.top, 8)
     }
 
     private var pcLine: String {
         switch model.pcStatus {
-        case .online(let name): return "\(name) · online"
-        case .offline(let name, _): return "\(name) · offline"
-        case .unknown: return model.snapshot.connected ? "Sem PC ligado" : "A ligar…"
+        case .online(let name): return "\(name) \u{00B7} online"
+        case .offline(let name, _): return "\(name) \u{00B7} offline"
+        case .unknown: return model.snapshot.connected ? "No PC online" : "Connecting…"
         }
     }
 
@@ -127,8 +127,8 @@ struct ComandoView: View {
             OfflineBanner(message: model.snapshot.lastError)
         } else if case .offline(_, let lastSeen) = model.pcStatus {
             VStack(alignment: .leading, spacing: 4) {
-                Text("O PC não está ligado").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
-                Text("\(lastSeen.map { "Visto \(RelativeAge.portuguese(from: $0)). " } ?? "")Podes ler as sessões. Começar sessões só funciona com o PC ligado.")
+                Text("The PC is not online").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
+                Text("\(lastSeen.map { "Seen \(RelativeAge.english(from: $0)). " } ?? "")You can read the sessions. Starting sessions only works while the PC is online.")
                     .font(.footnote).foregroundStyle(Theme.muted)
             }
             .card(stroke: Theme.borderStrong)
@@ -347,7 +347,7 @@ struct ComandoView: View {
 
     private func waitingSection(_ sessions: [FleetSession]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("À espera de ti · \(sessions.count)").sectionLabel(Theme.text)
+            Text("Waiting for you \u{00B7} \(sessions.count)").sectionLabel(Theme.text)
             ForEach(sessions) { s in
                 NavigationLink(value: s.id) {
                     VStack(alignment: .leading, spacing: 6) {
@@ -357,7 +357,7 @@ struct ComandoView: View {
                             Spacer(minLength: 8)
                             Text("\(s.projectName) · \(ProviderName.display(s.provider))").font(.caption).foregroundStyle(Theme.muted)
                         }
-                        Text("Pede uma resposta ou aprovação. Abre para ler o pedido.").font(.subheadline).foregroundStyle(Theme.textSoft)
+                        Text("Asks for an answer or approval. Open to read the request.").font(.subheadline).foregroundStyle(Theme.textSoft)
                     }
                     .card(fill: Theme.amberSurface, stroke: Theme.amberBorder)
                 }
@@ -388,7 +388,7 @@ struct ComandoView: View {
             VStack(spacing: 0) {
                 ForEach(Array(sessions.enumerated()), id: \.element.id) { index, s in
                     NavigationLink(value: s.id) {
-                        row(s, trailing: RelativeAge.portuguese(from: s.lastActivity), tint: Theme.muted)
+                        row(s, trailing: RelativeAge.english(from: s.lastActivity), tint: Theme.muted)
                     }.buttonStyle(.plain)
                     .contextMenu { sessionMenu(s) }
                     if index < sessions.count - 1 { Divider().overlay(Theme.border) }
@@ -430,7 +430,7 @@ struct ComandoView: View {
             NavigationLink(value: "screen:archived") {
                 HStack(spacing: 10) {
                     Image(systemName: "archivebox").foregroundStyle(Theme.muted)
-                    Text("Arquivadas · \(count)").font(.subheadline).foregroundStyle(Theme.text)
+                    Text("Archived · \(count)").font(.subheadline).foregroundStyle(Theme.text)
                     Spacer()
                     Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 }
@@ -518,7 +518,7 @@ struct ComandoView: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(s.title).font(r.depth == 0 ? .body : .subheadline).foregroundStyle(Theme.text).lineLimit(1)
                         HStack(spacing: 6) {
-                            Text(s.isExecuting ? "A trabalhar" : RelativeAge.portuguese(from: s.lastActivity))
+                            Text(s.isExecuting ? "Working" : RelativeAge.english(from: s.lastActivity))
                                 .font(.caption).foregroundStyle(s.isExecuting ? Theme.green : Theme.muted)
                             if let role = r.role { tag(role, dot: nil) }
                             if let phase = r.phase { tag(phase, dot: Theme.phaseDot(phase)) }
@@ -562,9 +562,9 @@ struct ComandoView: View {
     /// Long-press on a session: archive it on the PC.
     @ViewBuilder private func sessionMenu(_ s: FleetSession) -> some View {
         if pcOnline {
-            Button { openNew(project: s.projectId) } label: { Label("Nova sessão neste projeto", systemImage: "plus.bubble") }
-            Button { openNew(project: s.projectId, manager: true) } label: { Label("Nova sessão gestora", systemImage: "person.3") }
-            Button { openNew(parent: s) } label: { Label("Novo sub-agente desta sessão", systemImage: "arrow.turn.down.right") }
+            Button { openNew(project: s.projectId) } label: { Label("New session in this project", systemImage: "plus.bubble") }
+            Button { openNew(project: s.projectId, manager: true) } label: { Label("New manager session", systemImage: "person.3") }
+            Button { openNew(parent: s) } label: { Label("New sub-agent of this session", systemImage: "arrow.turn.down.right") }
             Divider()
         }
         Button(role: .destructive) {
@@ -572,7 +572,7 @@ struct ComandoView: View {
             let target = s.hostDeviceId ?? model.desktopId(forEncryptedProjectId: s.encryptedProjectId)
             Task { try? await client.archive(sessionId: s.id, targetDeviceId: target); Prefs.tap() }
         } label: {
-            Label("Arquivar sessão", systemImage: "archivebox")
+            Label("Archive session", systemImage: "archivebox")
         }
         .disabled(!pcOnline)
     }
@@ -622,9 +622,9 @@ struct StatusDot: View {
     var body: some View {
         if let dot {
             let (c, label): (Color, String) = switch dot {
-                case .needsYou: (Theme.phase, "Precisa de ti")
-                case .working: (Theme.green, "A trabalhar")
-                case .done: (Theme.blue, "Terminou, por ler")
+                case .needsYou: (Theme.phase, "Needs you")
+                case .working: (Theme.green, "Working")
+                case .done: (Theme.blue, "Finished, unread")
             }
             Circle().fill(c).frame(width: 9, height: 9).accessibilityLabel(label)
         }

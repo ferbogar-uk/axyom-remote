@@ -27,15 +27,15 @@ final class PushBridge {
     }
 }
 
-/// Notification buttons for "à tua espera" alerts.
+/// Notification buttons for "needs you" alerts.
 enum PushCategory {
     static let waiting = "AXYOM_WAITING"
     static let allow = "AXYOM_ALLOW"
     static let deny = "AXYOM_DENY"
 
     static func register() {
-        let allow = UNNotificationAction(identifier: Self.allow, title: "Permitir", options: [.authenticationRequired])
-        let deny = UNNotificationAction(identifier: Self.deny, title: "Recusar", options: [.destructive])
+        let allow = UNNotificationAction(identifier: Self.allow, title: "Allow", options: [.authenticationRequired])
+        let deny = UNNotificationAction(identifier: Self.deny, title: "Refuse", options: [.destructive])
         let waiting = UNNotificationCategory(identifier: Self.waiting, actions: [allow, deny], intentIdentifiers: [], options: [])
         UNUserNotificationCenter.current().setNotificationCategories([waiting])
     }

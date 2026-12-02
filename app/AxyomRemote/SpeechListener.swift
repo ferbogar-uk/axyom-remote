@@ -67,12 +67,12 @@ final class SpeechListener: ObservableObject {
         SFSpeechRecognizer.requestAuthorization { status in
             DispatchQueue.main.async {
                 guard status == .authorized else {
-                    self.problem = "Sem permissão de reconhecimento de voz. Ativa-a nas Definições do iPhone."
+                    self.problem = "No permission for speech recognition. Turn it on in iPhone Settings."
                     return
                 }
                 AVAudioApplication.requestRecordPermission { granted in
                     DispatchQueue.main.async {
-                        if granted { self.begin() } else { self.problem = "Sem permissão para usar o microfone. Ativa-a nas Definições do iPhone." }
+                        if granted { self.begin() } else { self.problem = "No permission to use the microphone. Turn it on in iPhone Settings." }
                     }
                 }
             }
@@ -82,7 +82,7 @@ final class SpeechListener: ObservableObject {
     private func begin() {
         recognizer = Self.pickRecognizer()
         guard let recognizer, recognizer.isAvailable else {
-            problem = "O reconhecimento de voz não está disponível agora. Confirma a ligação à internet."
+            problem = "Speech recognition is not available now. Check the internet connection."
             return
         }
         onDevice = recognizer.supportsOnDeviceRecognition
@@ -109,7 +109,7 @@ final class SpeechListener: ObservableObject {
             listening = true
             startTask()
         } catch {
-            problem = "Não consegui ligar o microfone."
+            problem = "Could not start the microphone."
             stop()
         }
     }

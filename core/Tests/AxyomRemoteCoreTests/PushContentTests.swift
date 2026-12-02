@@ -9,16 +9,16 @@ final class PushContentTests: XCTestCase {
         let ctx = PushContent.context(from: [session], seed: nil, member: nil)
         let t = PushContent.compose(payload: ["sessionId": "s1", "kind": "finished"], context: ctx)
         XCTAssertEqual(t.title, "Claude · Análise do repositório")
-        XCTAssertEqual(t.subtitle, "Terminou · axyom-remote")
-        XCTAssertEqual(t.body, "Toca para ver a resposta.")
+        XCTAssertEqual(t.subtitle, "Finished · axyom-remote")
+        XCTAssertEqual(t.body, "Tap to see the answer.")
         let w = PushContent.compose(payload: ["sessionId": "s1", "kind": "waiting"], context: ctx)
-        XCTAssertEqual(w.subtitle, "À tua espera · axyom-remote")
+        XCTAssertEqual(w.subtitle, "Needs you · axyom-remote")
     }
 
     func testUnknownSessionStillSaysWhatHappened() {
         let t = PushContent.compose(payload: ["sessionId": "zz", "kind": "error"], context: .init())
-        XCTAssertEqual(t.title, "Agente")
-        XCTAssertEqual(t.subtitle, "Teve um erro")
+        XCTAssertEqual(t.title, "Agent")
+        XCTAssertEqual(t.subtitle, "Had an error")
     }
 
     func testEncryptedTitleAndSummaryWin() throws {

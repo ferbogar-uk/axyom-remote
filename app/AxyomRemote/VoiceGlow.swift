@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Glow around the composer during a voice conversation, like the Claude app:
 /// blue while you talk (follows your voice), orange while the app speaks
-/// (gentle pulse). Replaces the old full-screen "A ouvir…" panel.
+/// (gentle pulse). Replaces the old full-screen "Listening…" panel.
 struct VoiceGlow: View {
     let color: Color
     /// 0…1 from the microphone; nil = breathing pulse.
@@ -39,7 +39,7 @@ struct ThinkingDots: View {
                 }
             }
         }
-        .accessibilityLabel("O agente está a pensar")
+        .accessibilityLabel("The agent is thinking")
     }
 }
 

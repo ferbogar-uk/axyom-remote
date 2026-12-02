@@ -364,7 +364,7 @@ public actor RemoteClient {
     public func sendPrompt(sessionId: String, text: String, images: [PromptImage] = [], options: PromptOptions? = nil, source: String = "keyboard", targetDeviceId: String?) async throws -> String {
         guard let socket = index else { throw ClientError.notConnected }
         var trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty && !images.isEmpty { trimmed = images.count == 1 ? "Vê a imagem em anexo." : "Vê as imagens em anexo." }
+        if trimmed.isEmpty && !images.isEmpty { trimmed = images.count == 1 ? "See the attached image." : "See the attached images." }
         guard !trimmed.isEmpty else { throw ClientError.refused("empty prompt") }
         guard let current = entries[sessionId] else { throw ClientError.refused("unknown session") }
         let promptId = UUID().uuidString.lowercased()
@@ -451,7 +451,7 @@ public actor RemoteClient {
         publish()
     }
 
-    /// Take a queued prompt back before it runs ("Anular"). The PC drops it if it
+    /// Take a queued prompt back before it runs ("Undo"). The PC drops it if it
     /// has not started and republishes the queue; there is no direct reply.
     public func removeQueued(sessionId: String, promptId: String, targetDeviceId: String?) async throws {
         try await sendControl(sessionId: sessionId, type: "remove_queued", payload: .object(["promptId": .string(promptId)]), targetDeviceId: targetDeviceId)

@@ -20,7 +20,7 @@ final class UsagePaceTests: XCTestCase {
         let r = UsagePace.read(name: "Weekly", percent: 31, resetsAt: now.addingTimeInterval(5 * 86400 + 17 * 3600), now: now)
         XCTAssertEqual(r.mark!, 2.0 / 7.0, accuracy: 0.001)    // day 2 of 7
         XCTAssertEqual(r.status, .ahead)
-        XCTAssertEqual(r.windowLabel, "7 dias")
+        XCTAssertEqual(r.windowLabel, "7 days")
         XCTAssertEqual(UsagePace.read(name: "Weekly", percent: 82, resetsAt: nil, now: now).status, .critical)
         XCTAssertNil(UsagePace.read(name: "Mystery", percent: 10, resetsAt: now, now: now).mark)
     }

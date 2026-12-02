@@ -12,10 +12,10 @@ public enum Notices {
         guard markers.contains(where: { s.contains($0) }) else { return nil }
         let names = quotedTasks(s)
         let failed = s.contains("failed") || s.contains("(exit code 1")
-        let verb = failed ? "falhou" : "terminou"
-        if names.isEmpty { return "Tarefa em segundo plano " + verb }
-        if names.count == 1 { return "Tarefa em segundo plano \(verb): \(names[0])" }
-        return "\(names.count) tarefas em segundo plano terminaram: " + names.prefix(3).joined(separator: ", ")
+        let verb = failed ? "failed" : "finished"
+        if names.isEmpty { return "Background task " + verb }
+        if names.count == 1 { return "Background task \(verb): \(names[0])" }
+        return "\(names.count) background tasks finished: " + names.prefix(3).joined(separator: ", ")
     }
 
     /// The raw notice, for when the step is opened.

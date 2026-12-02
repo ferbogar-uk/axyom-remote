@@ -25,13 +25,13 @@ struct DiffView: View {
                 .padding(.vertical, 6)
             }
             if diff.truncated {
-                Text("Mais alterações no PC").font(.caption2).foregroundStyle(Theme.muted)
+                Text("More changes on the PC").font(.caption2).foregroundStyle(Theme.muted)
                     .padding(.horizontal, 10).padding(.bottom, 6)
             }
         }
         .background(Theme.elevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Alterações em \(diff.path): \(diff.added) linhas acrescentadas, \(diff.removed) removidas")
+        .accessibilityLabel("Changes in \(diff.path): \(diff.added) lines added, \(diff.removed) removed")
     }
 
     private func mark(_ k: FileDiff.Kind) -> String {

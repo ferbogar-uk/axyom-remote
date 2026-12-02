@@ -29,36 +29,36 @@ struct SessionInfoSheet: View {
                         .listRowBackground(Theme.surface)
                     }
                     Section {
-                        fact("Projeto", s.projectName)
-                        fact("Pasta", s.projectId)
+                        fact("Project", s.projectName)
+                        fact("Folder", s.projectId)
                         fact("PC", pcName)
-                        fact("Modelo", modelName)
-                        fact("Esforço", ModelPicker.effortLabel(s.effortLevel) ?? "O padrão do PC")
-                        fact("Estado", s.hasPendingPrompt ? "À espera de ti" : s.isExecuting ? "A trabalhar" : "Parada")
-                        if let n = s.messageCount { fact("Mensagens", "\(n)") }
-                        if s.queuedPromptCount > 0 { fact("Na fila", "\(s.queuedPromptCount)") }
-                        if let c = s.createdAt { fact("Criada", c.formatted(date: .abbreviated, time: .shortened)) }
-                        fact("Última atividade", RelativeAge.portuguese(from: s.lastActivity))
+                        fact("Model", modelName)
+                        fact("Effort", ModelPicker.effortLabel(s.effortLevel) ?? "PC default")
+                        fact("Status", s.hasPendingPrompt ? "Waiting for you" : s.isExecuting ? "Working" : "Idle")
+                        if let n = s.messageCount { fact("Messages", "\(n)") }
+                        if s.queuedPromptCount > 0 { fact("Queued", "\(s.queuedPromptCount)") }
+                        if let c = s.createdAt { fact("Created", c.formatted(date: .abbreviated, time: .shortened)) }
+                        fact("Last activity", RelativeAge.english(from: s.lastActivity))
                     }
                     Section {
                         Button { UIPasteboard.general.string = s.id; Prefs.tap() } label: {
-                            Label("Copiar o ID da sessão", systemImage: "doc.on.doc")
+                            Label("Copy the session ID", systemImage: "doc.on.doc")
                         }
                         .foregroundStyle(Theme.text)
                         .listRowBackground(Theme.surface)
                     }
                 } else {
-                    Text("Esta sessão já não está na lista.").foregroundStyle(Theme.muted).listRowBackground(Theme.surface)
+                    Text("This session is no longer in the list.").foregroundStyle(Theme.muted).listRowBackground(Theme.surface)
                 }
             }
             .scrollContentBackground(.hidden)
             .background(Theme.background)
-            .navigationTitle("Informação")
+            .navigationTitle("Info")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { dismiss() } label: { Image(systemName: "xmark").foregroundStyle(Theme.text) }
-                        .accessibilityLabel("Fechar")
+                        .accessibilityLabel("Close")
                 }
             }
         }

@@ -37,12 +37,12 @@ public enum Steps {
                let p = changes[0]["path"]?.string, let d = changes[0]["diff"]?.string ?? changes[0]["unified_diff"]?.string {
                 diff = FileDiff.unified(path: p, d)
             }
-            let base = paths.isEmpty ? "Editou ficheiros" : "Editou " + paths.map(file).joined(separator: ", ")
+            let base = paths.isEmpty ? "Edited files" : "Edited " + paths.map(file).joined(separator: ", ")
             return Step(diff.map { $0.counts.isEmpty ? base : base + " · " + $0.counts } ?? base,
                         detail: paths.isEmpty ? nil : paths.joined(separator: "\n"), diff: diff)
         }
         if kind.contains("web_search") || kind.contains("websearch") {
-            return Step("Pesquisou na web: " + short(item["query"]?.string ?? ""))
+            return Step("Searched the web: " + short(item["query"]?.string ?? ""))
         }
         return nil
     }
@@ -72,17 +72,17 @@ public enum Steps {
             let cmd = input?["command"]?.string ?? input?["cmd"]?.string ?? ""
             return Step(command(cmd, description: input?["description"]?.string), detail: cmd.isEmpty ? nil : cmd)
         }
-        if n.contains("websearch") || n.contains("web_search") { return Step("Pesquisou na web: " + short(input?["query"]?.string ?? "")) }
+        if n.contains("websearch") || n.contains("web_search") { return Step("Searched the web: " + short(input?["query"]?.string ?? "")) }
         if n.contains("webfetch") || n.contains("fetch") || n.contains("navigate") {
             let url = input?["url"]?.string ?? ""
-            return Step("Abriu " + (URL(string: url)?.host ?? "uma página"), detail: url.isEmpty ? nil : url)
+            return Step("Opened " + (URL(string: url)?.host ?? "a page"), detail: url.isEmpty ? nil : url)
         }
-        if n.contains("screenshot") { return Step("Tirou uma captura de ecrã") }
+        if n.contains("screenshot") { return Step("Took a screenshot") }
         if n.contains("list_directory") || n.contains("list_dir") || n == "ls" {
-            return Step("Viu a pasta " + (path.map(file) ?? ""), detail: path)
+            return Step("Looked at folder " + (path.map(file) ?? ""), detail: path)
         }
         if let diff = editDiff(n, input, path) {
-            let verb = diff.removed == 0 && (n.contains("write") || n.contains("create")) ? "Criou " : "Editou "
+            let verb = diff.removed == 0 && (n.contains("write") || n.contains("create")) ? "Created " : "Edited "
             let text = verb + file(diff.path) + (diff.counts.isEmpty ? "" : " · " + diff.counts)
             return Step(text, detail: path, diff: diff)
         }
@@ -108,23 +108,23 @@ public enum Steps {
     }
 
     private static func toolText(_ n: String, _ name: String, _ input: JSONValue?, _ path: String?) -> String {
-        if n == "read" || n.contains("read_file") || n.contains("read_multiple") || n.hasSuffix("read") { return "Leu " + (path.map(file) ?? "ficheiros") }
-        if n.contains("edit") || n.contains("write") || n.contains("patch") { return "Editou " + (path.map(file) ?? "um ficheiro") }
+        if n == "read" || n.contains("read_file") || n.contains("read_multiple") || n.hasSuffix("read") { return "Read " + (path.map(file) ?? "files") }
+        if n.contains("edit") || n.contains("write") || n.contains("patch") { return "Edited " + (path.map(file) ?? "a file") }
         if n.contains("grep") || n.contains("glob") || n.contains("search_files") {
-            return "Procurou no código: " + short(input?["pattern"]?.string ?? input?["query"]?.string ?? "")
+            return "Searched the code: " + short(input?["pattern"]?.string ?? input?["query"]?.string ?? "")
         }
-        if n == "task" || n.contains("agent") { return "Delegou: " + short(input?["description"]?.string ?? "uma tarefa") }
-        if n.contains("todo") { return "Atualizou a lista de tarefas" }
+        if n == "task" || n.contains("agent") { return "Delegated: " + short(input?["description"]?.string ?? "a task") }
+        if n.contains("todo") { return "Updated the task list" }
         if n.hasPrefix("mcp__") || n.contains("plugin") {
-            // mcp__server__tool_name → "Usou tool name (server)"; plugin ids are never shown.
+            // mcp__server__tool_name → "Used tool name (server)"; plugin ids are never shown.
             let last = name.components(separatedBy: "__").last ?? name
             let toolName = last.replacingOccurrences(of: "_", with: " ").replacingOccurrences(of: "-", with: " ")
-            return "Usou " + toolName
+            return "Used " + toolName
         }
-        return "Usou " + name
+        return "Used " + name
     }
 
-    /// A shell command in plain Portuguese. The exact command stays in `detail`.
+    /// A shell command in plain English. The exact command stays in `detail`.
     public static func command(_ raw: String, description: String?) -> String {
         let cmd = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         // The last meaningful command of a chain (`cd x && git status`) says what it was for.
@@ -134,28 +134,28 @@ public enum Steps {
         let lower = parts.joined(separator: " ").lowercased()
         func has(_ words: String...) -> Bool { words.contains { lower.contains($0) } }
         let rules: [(Bool, String)] = [
-            (has("test", "vitest", "jest", "pytest", "xctest", "swift test"), "Correu os testes"),
-            (has("build", "tsc ", "compile", "xcodebuild"), "Compilou o projeto"),
-            (has("git commit"), "Fez um commit"),
-            (has("git push"), "Enviou para o GitHub"),
-            (has("git pull", "git fetch", "git clone"), "Atualizou do GitHub"),
-            (has("git diff"), "Viu as alterações"),
-            (has("git log"), "Viu o histórico do git"),
-            (has("git status", "git branch"), "Viu o estado do git"),
-            (has("gh run", "gh pr", "gh api"), "Consultou o GitHub"),
-            (has("install", "npm i ", "pnpm add", "pip "), "Instalou dependências"),
-            (has("logs", ".log", "get-winevent", "journalctl"), "Viu os registos"),
-            (has("grep ", "rg ", "select-string", "findstr", "start_search"), "Procurou no código"),
-            (has("cat ", "head ", "tail ", "get-content", "type ", "sed -n", "less "), "Leu ficheiros"),
-            (lower.hasPrefix("ls") || has(" ls ", "dir ", "get-childitem", "find ", "tree"), "Viu pastas e ficheiros"),
-            (has("curl ", "wget ", "invoke-webrequest"), "Pediu uma página web"),
-            (has("mkdir", "new-item"), "Criou pastas"),
-            (has("rm ", "del ", "remove-item"), "Apagou ficheiros"),
-            (has("cp ", "mv ", "copy-item", "move-item"), "Moveu ou copiou ficheiros"),
+            (has("test", "vitest", "jest", "pytest", "xctest", "swift test"), "Ran the tests"),
+            (has("build", "tsc ", "compile", "xcodebuild"), "Built the project"),
+            (has("git commit"), "Made a commit"),
+            (has("git push"), "Pushed to GitHub"),
+            (has("git pull", "git fetch", "git clone"), "Pulled from GitHub"),
+            (has("git diff"), "Looked at the changes"),
+            (has("git log"), "Looked at the git history"),
+            (has("git status", "git branch"), "Looked at the git status"),
+            (has("gh run", "gh pr", "gh api"), "Checked GitHub"),
+            (has("install", "npm i ", "pnpm add", "pip "), "Installed dependencies"),
+            (has("logs", ".log", "get-winevent", "journalctl"), "Looked at the logs"),
+            (has("grep ", "rg ", "select-string", "findstr", "start_search"), "Searched the code"),
+            (has("cat ", "head ", "tail ", "get-content", "type ", "sed -n", "less "), "Read files"),
+            (lower.hasPrefix("ls") || has(" ls ", "dir ", "get-childitem", "find ", "tree"), "Looked at folders and files"),
+            (has("curl ", "wget ", "invoke-webrequest"), "Fetched a web page"),
+            (has("mkdir", "new-item"), "Created folders"),
+            (has("rm ", "del ", "remove-item"), "Deleted files"),
+            (has("cp ", "mv ", "copy-item", "move-item"), "Moved or copied files"),
         ]
         if let hit = rules.first(where: { $0.0 }) { return hit.1 }
         if let d = description?.trimmingCharacters(in: .whitespacesAndNewlines), !d.isEmpty { return short(d) }
-        return cmd.isEmpty ? "Correu um comando" : "Correu um comando"
+        return cmd.isEmpty ? "Ran a command" : "Ran a command"
     }
 
     static func file(_ path: String) -> String {

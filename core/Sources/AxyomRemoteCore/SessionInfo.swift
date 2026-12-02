@@ -49,16 +49,16 @@ public enum EffortLevels {
 }
 
 /// What the agent is doing right now, for the animated status line
-/// ("A correr um comando…"), from the newest output row.
+/// ("Running a command…"), from the newest output row.
 public enum AgentActivity {
     public static func current(_ items: [TranscriptItem]) -> String {
         for item in items.reversed() {
-            if item.direction == "input" { return "A pensar" }
+            if item.direction == "input" { return "Thinking" }
             guard let d = item.raw.data(using: .utf8),
-                  let v = try? JSONDecoder().decode(JSONValue.self, from: d) else { return "A escrever" }
+                  let v = try? JSONDecoder().decode(JSONValue.self, from: d) else { return "Writing" }
             if let label = label(v) { return label }
         }
-        return "A trabalhar"
+        return "Working"
     }
 
     static func label(_ v: JSONValue) -> String? {
@@ -67,23 +67,23 @@ public enum AgentActivity {
         collect(v, depth: 0, names: &names, types: &types)
         if let tool = names.last { return toolLabel(tool) }
         let t = types.joined(separator: " ").lowercased()
-        if t.contains("command") { return "A correr um comando" }
-        if t.contains("thinking") || t.contains("reasoning") || t.contains("thought") { return "A pensar" }
-        if t.contains("filechange") || t.contains("patch") { return "A editar ficheiros" }
-        if t.contains("search") { return "A pesquisar" }
-        if t.contains("assistant") || t.contains("text") || t.contains("message") { return "A escrever" }
+        if t.contains("command") { return "Running a command" }
+        if t.contains("thinking") || t.contains("reasoning") || t.contains("thought") { return "Thinking" }
+        if t.contains("filechange") || t.contains("patch") { return "Editing files" }
+        if t.contains("search") { return "Searching" }
+        if t.contains("assistant") || t.contains("text") || t.contains("message") { return "Writing" }
         return nil
     }
 
     static func toolLabel(_ name: String) -> String {
         let n = name.lowercased()
-        if n.contains("bash") || n.contains("shell") || n.contains("command") || n.contains("exec") || n.contains("terminal") { return "A correr um comando" }
-        if n.contains("read") || n.contains("grep") || n.contains("glob") || n.contains("list") || n.contains("ls") { return "A ler ficheiros" }
-        if n.contains("edit") || n.contains("write") || n.contains("patch") { return "A editar ficheiros" }
-        if n.contains("web") || n.contains("fetch") || n.contains("search") { return "A pesquisar" }
-        if n.contains("task") || n.contains("agent") { return "A delegar num subagente" }
-        if n.contains("todo") { return "A planear" }
-        return "A usar \(name)"
+        if n.contains("bash") || n.contains("shell") || n.contains("command") || n.contains("exec") || n.contains("terminal") { return "Running a command" }
+        if n.contains("read") || n.contains("grep") || n.contains("glob") || n.contains("list") || n.contains("ls") { return "Reading files" }
+        if n.contains("edit") || n.contains("write") || n.contains("patch") { return "Editing files" }
+        if n.contains("web") || n.contains("fetch") || n.contains("search") { return "Searching" }
+        if n.contains("task") || n.contains("agent") { return "Delegating to a sub-agent" }
+        if n.contains("todo") { return "Planning" }
+        return "Using \(name)"
     }
 
     private static func collect(_ v: JSONValue, depth: Int, names: inout [String], types: inout [String]) {
@@ -109,14 +109,14 @@ public enum ConnectionMessage {
         if let u = error as? URLError {
             switch u.code {
             case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .internationalRoamingOff:
-                return "Sem ligação à internet"
+                return "No internet connection"
             case .timedOut, .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed:
-                return "Sem ligação ao servidor"
+                return "No connection to the server"
             default: break
             }
         }
         let ns = error as NSError
-        if ns.domain == NSURLErrorDomain && ns.code == -1009 { return "Sem ligação à internet" }
-        return "Sem ligação ao servidor"
+        if ns.domain == NSURLErrorDomain && ns.code == -1009 { return "No internet connection" }
+        return "No connection to the server"
     }
 }

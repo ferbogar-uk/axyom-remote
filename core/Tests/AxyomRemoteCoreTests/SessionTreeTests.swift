@@ -15,14 +15,14 @@ final class SessionTreeTests: XCTestCase {
         let list = [s("aion", 30, role: "meta-agent", phase: "implementing"), s("oi", 0.1, parent: "aion"),
                     s("sub2", 50, parent: "aion"), s("analise", 1, phase: "planning"), s("old", 24 * 10)]
         let sections = SessionTree.build(list, now: now, calendar: cal)
-        XCTAssertEqual(sections.map(\.title), ["Hoje", "Antes"])
+        XCTAssertEqual(sections.map(\.title), ["Today", "Earlier"])
         let today = sections[0].rows
         XCTAssertEqual(today.map(\.id), ["aion", "oi", "sub2", "analise"])
-        XCTAssertEqual(today[0].role, "Orquestrador")
+        XCTAssertEqual(today[0].role, "Orchestrator")
         XCTAssertEqual(today[0].phase, "A implementar")
         XCTAssertEqual(today[0].childCount, 2)
         XCTAssertEqual(today[1].depth, 1)
-        XCTAssertEqual(today[1].role, "Sub-agente")
+        XCTAssertEqual(today[1].role, "Sub-agent")
         XCTAssertEqual(today[3].phase, "Planeamento")
     }
 

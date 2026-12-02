@@ -20,19 +20,19 @@ struct ConversationPanel: View {
 
     private var title: String {
         switch phase {
-        case .idle: return "Toca para falar"
-        case .listening: return "A ouvir…"
-        case .waiting: return "À espera do agente…"
+        case .idle: return "Tap to speak"
+        case .listening: return "Listening…"
+        case .waiting: return "Waiting for the agent…"
         case .speaking: return "A responder…"
         }
     }
 
     private var hint: String {
         switch phase {
-        case .idle: return "Não ouvi nada. Toca no círculo quando quiseres continuar."
-        case .listening: return "Fala à vontade. Envio quando ficares 2 s em silêncio. Toca para enviar já."
-        case .waiting: return "Assim que o agente responder, leio em voz alta."
-        case .speaking: return "Toca para interromper e falar."
+        case .idle: return "I heard nothing. Tap the circle when you want to continue."
+        case .listening: return "Speak freely. I send after 2 s of silence. Tap to send now."
+        case .waiting: return "As soon as the agent answers, I read it aloud."
+        case .speaking: return "Tap to interrupt and speak."
         }
     }
 
@@ -74,7 +74,7 @@ struct ConversationPanel: View {
             }
             Spacer()
             Button(action: onEnd) {
-                Text("Terminar conversa").font(.headline).foregroundStyle(Theme.danger)
+                Text("End conversation").font(.headline).foregroundStyle(Theme.danger)
                     .frame(maxWidth: .infinity).padding(.vertical, 14)
                     .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }

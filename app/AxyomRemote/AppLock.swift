@@ -2,7 +2,7 @@ import SwiftUI
 import LocalAuthentication
 
 /// Face ID (or the iPhone passcode) when the app opens or comes back after
-/// more than a minute away. Settings > "Pedir Face ID ao abrir" turns it off.
+/// more than a minute away. Settings > "Ask for Face ID on open" turns it off.
 @MainActor
 final class AppLock: ObservableObject {
     @Published private(set) var locked: Bool
@@ -43,7 +43,7 @@ struct LockScreen: View {
             VStack(spacing: 18) {
                 BrandMark(symbol: 56)
                 Button { lock.unlock() } label: {
-                    Label("Desbloquear", systemImage: "faceid")
+                    Label("Unlock", systemImage: "faceid")
                         .font(.headline).foregroundStyle(Theme.onAccent)
                         .padding(.horizontal, 24).frame(minHeight: 48)
                         .background(Theme.accent, in: Capsule())

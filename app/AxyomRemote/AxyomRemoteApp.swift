@@ -17,10 +17,10 @@ struct AxyomRemoteApp: App {
                 // Taps on the widget: axyom://session/<id> opens that conversation.
                 .onOpenURL { url in
                     let link = DeepLink(url)
-                    var what = "link não reconhecido"
+                    var what = "link not recognised"
                     switch link {
-                    case .session(let id)?: model.openRequest = id; what = "abrir a sessão"
-                    case .home?: what = "abrir o início"
+                    case .session(let id)?: model.openRequest = id; what = "open the session"
+                    case .home?: what = "open the home screen"
                     case nil: break
                     }
                     UserDefaults.standard.set("\(Date().formatted(date: .omitted, time: .standard)) · \(url.absoluteString.prefix(60)) → \(what)", forKey: "lastOpenURL")

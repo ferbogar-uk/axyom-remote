@@ -8,7 +8,7 @@ struct OfflineBanner: View {
         HStack(spacing: 8) {
             Image(systemName: message == nil ? "arrow.triangle.2.circlepath" : "wifi.slash")
                 .font(.footnote.weight(.semibold))
-            Text(message.map { "\($0). Volto a ligar sozinho." } ?? "A ligar ao servidor…")
+            Text(message.map { "\($0). I will reconnect by myself." } ?? "Connecting to the server…")
                 .font(.footnote.weight(.medium))
                 .lineLimit(2)
         }
@@ -21,7 +21,7 @@ struct OfflineBanner: View {
 }
 
 /// Three dots that pulse in turn, beside what the agent is doing
-/// ("A correr um comando…"), like the Claude app's running indicator.
+/// ("Running a command…"), like the Claude app's running indicator.
 struct WorkingLine: View {
     let label: String
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

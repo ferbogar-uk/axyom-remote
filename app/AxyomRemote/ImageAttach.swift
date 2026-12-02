@@ -26,7 +26,7 @@ enum ImageShrink {
     }
 }
 
-/// The iPhone camera, for "Tirar foto".
+/// The iPhone camera, for "Take photo".
 struct CameraPicker: UIViewControllerRepresentable {
     let onImage: (UIImage) -> Void
     @Environment(\.dismiss) private var dismiss
@@ -76,7 +76,7 @@ struct AttachmentTray: View {
                                     .foregroundStyle(Theme.text, Theme.background)
                             }
                             .offset(x: 6, y: -6)
-                            .accessibilityLabel("Tirar imagem")
+                            .accessibilityLabel("Take picture")
                         }
                         .padding(.top, 6)
                     }

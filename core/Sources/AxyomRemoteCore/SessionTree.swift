@@ -9,7 +9,7 @@ public enum SessionTree {
         public let depth: Int
         public let childCount: Int
         public var id: String { session.id }
-        /// "Orquestrador", "Sub-agente" or nil.
+        /// "Orchestrator", "Sub-agent" or nil.
         public let role: String?
         /// "Planeamento", "A implementar", … or nil.
         public let phase: String?
@@ -27,7 +27,7 @@ public enum SessionTree {
         case "planning": return "Planeamento"
         case "implementing": return "A implementar"
         case "validating": return "A validar"
-        case "complete", "completed", "done": return "Concluído"
+        case "complete", "completed", "done": return "Done"
         default: return nil
         }
     }
@@ -54,25 +54,25 @@ public enum SessionTree {
         func add(_ s: FleetSession, depth: Int, section: String, seen: Set<String>) {
             let kids = (children[s.id] ?? []).sorted { $0.lastActivity > $1.lastActivity }
             let isLead = !kids.isEmpty && (s.agentRole == "meta-agent" || s.sessionType == "workstream" || depth == 0)
-            let role: String? = depth > 0 ? (kids.isEmpty ? "Sub-agente" : nil) : (isLead ? "Orquestrador" : nil)
+            let role: String? = depth > 0 ? (kids.isEmpty ? "Sub-agent" : nil) : (isLead ? "Orchestrator" : nil)
             bySection[section, default: []].append(Row(session: s, depth: depth, childCount: kids.count,
                                                        role: role, phase: phaseLabel(s.phase)))
             guard !collapsed.contains(s.id), depth < 3 else { return }
             for k in kids where !seen.contains(k.id) { add(k, depth: depth + 1, section: section, seen: seen.union([s.id])) }
         }
         for r in sortedRoots {
-            let title = r.isPinned ? "Fixadas" : bucket(newest(r), now: now, calendar: calendar)
+            let title = r.isPinned ? "Pinned" : bucket(newest(r), now: now, calendar: calendar)
             if bySection[title] == nil { order.append(title) }
             add(r, depth: 0, section: title, seen: [])
         }
-        let rank = ["Fixadas": 0, "Hoje": 1, "Ontem": 2, "Esta semana": 3, "Antes": 4]
+        let rank = ["Pinned": 0, "Today": 1, "Yesterday": 2, "This week": 3, "Earlier": 4]
         return order.sorted { (rank[$0] ?? 9) < (rank[$1] ?? 9) }.map { Section(title: $0, rows: bySection[$0] ?? []) }
     }
 
     static func bucket(_ date: Date, now: Date, calendar: Calendar) -> String {
-        if calendar.isDate(date, inSameDayAs: now) { return "Hoje" }
-        if let y = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: y) { return "Ontem" }
-        if let w = calendar.date(byAdding: .day, value: -7, to: now), date > w { return "Esta semana" }
-        return "Antes"
+        if calendar.isDate(date, inSameDayAs: now) { return "Today" }
+        if let y = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: y) { return "Yesterday" }
+        if let w = calendar.date(byAdding: .day, value: -7, to: now), date > w { return "This week" }
+        return "Earlier"
     }
 }

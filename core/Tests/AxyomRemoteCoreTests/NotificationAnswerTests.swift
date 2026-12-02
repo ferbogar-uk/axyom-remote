@@ -17,13 +17,13 @@ final class NotificationAnswerTests: XCTestCase {
 
     func testDestructiveNeedsAppToAllowButCanBeRefused() {
         let items = [item(perm("r1", destructive: true), 1)]
-        XCTAssertEqual(NotificationAnswer.decide(items, allow: true), .openApp(reason: "O pedido é destrutivo: confirma na app."))
+        XCTAssertEqual(NotificationAnswer.decide(items, allow: true), .openApp(reason: "The request is destructive: confirm in the app."))
         if case .answer = NotificationAnswer.decide(items, allow: false) {} else { XCTFail() }
     }
 
     func testSeveralOrNoneOrOtherKinds() {
         XCTAssertEqual(NotificationAnswer.decide([item(perm("a"), 1), item(perm("b"), 2)], allow: true),
-                       .openApp(reason: "Há 2 pedidos de permissão."))
+                       .openApp(reason: "There are 2 permission requests."))
         XCTAssertEqual(NotificationAnswer.decide([], allow: true), .nothingPending)
     }
 }

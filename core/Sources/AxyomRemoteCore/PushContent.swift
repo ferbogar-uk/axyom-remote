@@ -48,21 +48,21 @@ public enum PushContent {
         if p.contains("cursor") { return "Cursor" }
         if p.contains("grok") { return "Grok" }
         if p.contains("opencode") { return "OpenCode" }
-        return provider.isEmpty ? "Agente" : provider.prefix(1).uppercased() + provider.dropFirst()
+        return provider.isEmpty ? "Agent" : provider.prefix(1).uppercased() + provider.dropFirst()
     }
 
     /// Title: agent and conversation. Subtitle: what happened and the project.
     /// Body: the desktop's summary when there is one, else what to do next.
     public static func compose(kind: String, entry: Entry?, title decryptedTitle: String? = nil, summary: String? = nil) -> Text {
-        let agent = entry.map { agentName($0.provider) } ?? "Agente"
+        let agent = entry.map { agentName($0.provider) } ?? "Agent"
         let conversation = (decryptedTitle ?? entry?.title)?.trimmingCharacters(in: .whitespacesAndNewlines)
         let what: String
         let next: String
         switch kind {
-        case "waiting":  what = "À tua espera"; next = "Precisa da tua resposta para continuar."
-        case "finished": what = "Terminou";     next = "Toca para ver a resposta."
-        case "error":    what = "Teve um erro"; next = "Toca para ver o que falhou."
-        default:         what = "Novidades";    next = "Toca para abrir a conversa."
+        case "waiting":  what = "Needs you"; next = "Needs your answer to continue."
+        case "finished": what = "Finished";     next = "Tap to see the answer."
+        case "error":    what = "Had an error"; next = "Tap to see what failed."
+        default:         what = "News";    next = "Tap to open the conversation."
         }
         let title = [agent, conversation].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
         let project = entry?.project ?? ""

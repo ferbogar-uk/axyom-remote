@@ -16,7 +16,7 @@ public enum UsagePace {
         /// Where usage should be by the end of the current step, 0…1 (nil = unknown window length).
         public let mark: Double?
         public let status: Status
-        /// "5 horas", "7 dias"…
+        /// "5 hours", "7 days"…
         public let windowLabel: String?
         public let resetsAt: Date?
     }
@@ -27,13 +27,13 @@ public enum UsagePace {
     public static func duration(of name: String) -> (total: TimeInterval, step: TimeInterval, label: String)? {
         let n = name.lowercased()
         if n.contains("week") || n.contains("7-day") || n.contains("7 day") || n.contains("seman") {
-            return (7 * 86_400, 86_400, "7 dias")
+            return (7 * 86_400, 86_400, "7 days")
         }
         if n.contains("session") || n.contains("5-hour") || n.contains("5 hour") || n.contains("5h") || n.contains("sess") {
-            return (5 * 3_600, 3_600, "5 horas")
+            return (5 * 3_600, 3_600, "5 hours")
         }
         if n.contains("day") || n.contains("dia") { return (86_400, 3_600 * 4, "1 dia") }
-        if n.contains("month") || n.contains("mês") || n.contains("mes") { return (30 * 86_400, 7 * 86_400, "30 dias") }
+        if n.contains("month") || n.contains("mês") || n.contains("mes") { return (30 * 86_400, 7 * 86_400, "30 days") }
         return nil
     }
 

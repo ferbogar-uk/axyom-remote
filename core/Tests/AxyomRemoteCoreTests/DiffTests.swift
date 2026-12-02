@@ -12,13 +12,13 @@ final class DiffTests: XCTestCase {
     func testClaudeEditStep() {
         let step = Steps.toolStep("Edit", .object(["file_path": .string("/x/SessionView.swift"),
                                                    "old_string": .string("a"), "new_string": .string("a\nb\nc")]))
-        XCTAssertEqual(step.text, "Editou SessionView.swift · +2")
+        XCTAssertEqual(step.text, "Edited SessionView.swift · +2")
         XCTAssertEqual(step.diff?.added, 2)
     }
 
     func testWriteAndMultiEdit() {
         let w = Steps.toolStep("Write", .object(["file_path": .string("/x/New.md"), "content": .string("# T\nolá")]))
-        XCTAssertEqual(w.text, "Criou New.md · +2")
+        XCTAssertEqual(w.text, "Created New.md · +2")
         let m = Steps.toolStep("MultiEdit", .object(["file_path": .string("/x/A.ts"), "edits": .array([
             .object(["old_string": .string("x"), "new_string": .string("y")]),
             .object(["old_string": .string("p\nq"), "new_string": .string("")]),
@@ -34,7 +34,7 @@ final class DiffTests: XCTestCase {
         XCTAssertEqual(d.lines, [.init(.context, "ctx"), .init(.removed, "old"), .init(.added, "new")])
         let raw = #"{"type":"item.completed","item":{"type":"file_change","changes":[{"path":"src/a.ts","diff":"@@ -1 +1 @@\n-old\n+new"}]}}"#
         let steps = Steps.detailed(ChatLines.json(raw)!)
-        XCTAssertEqual(steps.first?.text, "Editou a.ts · +1 −1")
+        XCTAssertEqual(steps.first?.text, "Edited a.ts · +1 −1")
     }
 
     func testLongEditsAreCut() {

@@ -13,14 +13,14 @@ struct PairingView: View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 8) {
                 BrandMark(symbol: 48)
-                Text("Ligar ao teu PC").font(.system(size: 30, weight: .bold)).foregroundStyle(Theme.text)
-                Text("No AXYOM do PC, abre o ecrã de emparelhamento e aponta a câmara ao código.")
+                Text("Connect to your PC").font(.system(size: 30, weight: .bold)).foregroundStyle(Theme.text)
+                Text("In AXYOM on the PC, open the pairing screen and point the camera at the code.")
                     .font(.body).foregroundStyle(Theme.textSoft)
             }
             ZStack {
                 RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Theme.surface)
                 if cameraDenied {
-                    Text("A câmara está desligada para esta app. Ativa-a nas Definições do iPhone ou cola o código.")
+                    Text("The camera is off for this app. Turn it on in iPhone Settings or paste the code.")
                         .font(.subheadline).foregroundStyle(Theme.muted).multilineTextAlignment(.center).padding(24)
                 } else {
                     QRScannerView { code in
@@ -31,12 +31,12 @@ struct PairingView: View {
             }
             .aspectRatio(1, contentMode: .fit)
             .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Theme.border, lineWidth: 1))
-            .accessibilityLabel("Área da câmara para ler o código QR")
+            .accessibilityLabel("Camera area for reading the QR code")
 
             if let error = model.pairingError { Text(error).font(.subheadline).foregroundStyle(Theme.danger) }
-            Text("O código vale 10 minutos. Se expirar, gera outro no PC.").font(.footnote).foregroundStyle(Theme.muted)
+            Text("The code is valid for 10 minutes. If it expires, generate another on the PC.").font(.footnote).foregroundStyle(Theme.muted)
             Spacer(minLength: 0)
-            Button("Colar o código em vez de ler") { pasting = true }.buttonStyle(SecondaryButtonStyle())
+            Button("Paste the code instead of scanning") { pasting = true }.buttonStyle(SecondaryButtonStyle())
         }
         .padding(20)
         .sheet(isPresented: $pasting) { pasteSheet }
@@ -44,7 +44,7 @@ struct PairingView: View {
 
     private var pasteSheet: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Colar o código").font(.title3.bold()).foregroundStyle(Theme.text)
+            Text("Paste the code").font(.title3.bold()).foregroundStyle(Theme.text)
             TextEditor(text: $pasted)
                 .scrollContentBackground(.hidden).foregroundStyle(Theme.text)
                 .autocorrectionDisabled().textInputAutocapitalization(.never)
@@ -52,7 +52,7 @@ struct PairingView: View {
                 .background(Theme.background, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.borderStrong, lineWidth: 1))
             if let error = model.pairingError { Text(error).font(.subheadline).foregroundStyle(Theme.danger) }
-            Button("Ligar") {
+            Button("Connect") {
                 model.pair(code: pasted)
                 if model.pairingError == nil { pasting = false }
             }

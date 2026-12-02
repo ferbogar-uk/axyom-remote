@@ -13,17 +13,17 @@ struct ArchivedView: View {
     var body: some View {
         List {
             if archived.isEmpty {
-                Text("Não há sessões arquivadas.").foregroundStyle(Theme.muted).listRowBackground(Theme.surface)
+                Text("There are no archived sessions.").foregroundStyle(Theme.muted).listRowBackground(Theme.surface)
             }
             ForEach(archived) { s in
                 HStack(spacing: 10) {
                     AgentBadge(provider: s.provider)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(s.title).foregroundStyle(Theme.text).lineLimit(1)
-                        Text("\(s.projectName) · \(RelativeAge.portuguese(from: s.lastActivity))").font(.caption).foregroundStyle(Theme.muted)
+                        Text("\(s.projectName) · \(RelativeAge.english(from: s.lastActivity))").font(.caption).foregroundStyle(Theme.muted)
                     }
                     Spacer(minLength: 8)
-                    Button(restoring.contains(s.id) ? "A pedir…" : "Desarquivar") { restore(s) }
+                    Button(restoring.contains(s.id) ? "Asking…" : "Desarquivar") { restore(s) }
                         .font(.footnote.weight(.semibold)).foregroundStyle(Theme.text)
                         .padding(.horizontal, 10).frame(minHeight: 32)
                         .background(Theme.elevated, in: Capsule())
@@ -35,7 +35,7 @@ struct ArchivedView: View {
         }
         .scrollContentBackground(.hidden)
         .background(Theme.background)
-        .navigationTitle("Arquivadas")
+        .navigationTitle("Archived")
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -82,7 +82,7 @@ struct PlanUsageDetailView: View {
                         }
                         if plan.windows.isEmpty {
                             HStack {
-                                Text("Uso").foregroundStyle(Theme.text)
+                                Text("Usage").foregroundStyle(Theme.text)
                                 Spacer()
                                 Text("\(Int(plan.percent.rounded()))%").foregroundStyle(PlanUsageStrip.tint(plan.percent))
                             }
@@ -92,26 +92,26 @@ struct PlanUsageDetailView: View {
                         Text(plan.label)
                     } footer: {
                         if plan.id == usage.plans.last?.id {
-                            Text("\(usage.desktopName ?? "PC") · atualizado \(RelativeAge.portuguese(from: usage.updatedDate))")
+                            Text("\(usage.desktopName ?? "PC") · updated \(RelativeAge.english(from: usage.updatedDate))")
                         }
                     }
                 }
             }
             if model.snapshot.planUsage.isEmpty {
-                Text("O PC ainda não enviou o uso dos planos.").foregroundStyle(Theme.muted).listRowBackground(Theme.surface)
+                Text("The PC has not sent plan usage yet.").foregroundStyle(Theme.muted).listRowBackground(Theme.surface)
             }
         }
         .scrollContentBackground(.hidden)
         .background(Theme.background)
-        .navigationTitle("Uso do plano")
+        .navigationTitle("Plan usage")
         .navigationBarTitleDisplayMode(.inline)
     }
 
     static func windowName(_ raw: String) -> String {
         switch raw.lowercased() {
-        case "5h", "five_hour", "session": return "Últimas 5 horas"
+        case "5h", "five_hour", "session": return "Last 5 hours"
         case "week", "weekly", "7d", "seven_day": return "Semana"
-        case "month", "monthly": return "Mês"
+        case "month", "monthly": return "Month"
         case "day", "daily": return "Dia"
         default: return raw
         }

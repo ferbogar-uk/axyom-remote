@@ -49,7 +49,7 @@ final class CompleteAppTests: XCTestCase {
         let back = try crypto.decryptData(ciphertext: a["encryptedData"]!.string!, iv: a["iv"]!.string!)
         XCTAssertEqual(back, bytes, "the desktop decrypts the raw image bytes")
         let prompt = try crypto.decrypt(ciphertext: q.first!["encryptedPrompt"]!.string!, iv: q.first!["iv"]!.string!)
-        XCTAssertEqual(prompt, "Vê a imagem em anexo.", "an image alone still sends a prompt the agent can act on")
+        XCTAssertEqual(prompt, "See the attached image.", "an image alone still sends a prompt the agent can act on")
         await client.stop()
     }
 

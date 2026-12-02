@@ -24,20 +24,20 @@ struct VoiceView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("Voz").font(.title3.bold()).foregroundStyle(Theme.text)
+                Text("Voice").font(.title3.bold()).foregroundStyle(Theme.text)
                 Spacer()
                 Button { dismiss() } label: {
                     Image(systemName: "xmark").frame(width: 44, height: 44).foregroundStyle(Theme.text)
                         .background(Theme.surface, in: Circle()).overlay(Circle().stroke(Theme.border, lineWidth: 1))
                 }
-                .accessibilityLabel("Fechar")
+                .accessibilityLabel("Close")
             }
             if listener.transcript.isEmpty && listener.problem == nil {
-                Text(listener.transcribing ? "A transcrever…" : listener.listening ? "A ouvir…" : "Toca no microfone e diz o que queres.")
+                Text(listener.transcribing ? "A transcrever…" : listener.listening ? "Listening…" : "Tap the microphone and say what you want.")
                     .font(.body).foregroundStyle(Theme.muted)
             } else if !listener.transcript.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Tu disseste").font(.caption).foregroundStyle(Theme.muted)
+                    Text("You said").font(.caption).foregroundStyle(Theme.muted)
                     Text("“\(listener.transcript)”").font(.body).foregroundStyle(Theme.textSoft)
                 }
                 .card()
@@ -45,7 +45,7 @@ struct VoiceView: View {
             if let problem = listener.problem { Text(problem).font(.subheadline).foregroundStyle(Theme.danger) }
             if let intent { understood(intent) }
             if let failure { Text(failure).font(.subheadline).foregroundStyle(Theme.danger) }
-            Text(listener.onDevice ? "Nada é enviado ao PC até confirmares. O reconhecimento de voz corre no iPhone." : "Nada é enviado ao PC até confirmares. O reconhecimento de voz usa os servidores da Apple (o português não está transferido neste iPhone).")
+            Text(listener.onDevice ? "Nothing is sent to the PC until you confirm. Speech recognition runs on the iPhone." : "Nothing is sent to the PC until you confirm. Speech recognition uses Apple's servers (Portuguese is not downloaded on this iPhone).")
                 .font(.footnote).foregroundStyle(Theme.muted)
             Spacer(minLength: 0)
             VStack(spacing: 10) {
@@ -54,8 +54,8 @@ struct VoiceView: View {
                         .foregroundStyle(Theme.onAmber).frame(width: 96, height: 96)
                         .background(Theme.amber, in: Circle())
                 }
-                .accessibilityLabel(listener.listening ? "Parar de ouvir" : "Falar")
-                Text(listener.listening ? "Toca para parar" : "Toca para falar").font(.subheadline).foregroundStyle(Theme.muted)
+                .accessibilityLabel(listener.listening ? "Stop listening" : "Speak")
+                Text(listener.listening ? "Tap to stop" : "Tap to speak").font(.subheadline).foregroundStyle(Theme.muted)
             }
             .frame(maxWidth: .infinity)
         }
@@ -69,40 +69,40 @@ struct VoiceView: View {
         case .newSession(let agent, let project, let prompt):
             let target = resolve(project)
             VStack(alignment: .leading, spacing: 12) {
-                Text("Entendi isto").sectionLabel(Theme.amber)
-                fact("Ação", "Nova sessão")
-                fact("Agente", agent.map { ProviderName.display($0.providerId) } ?? "Claude")
-                fact("Projeto", target?.name ?? "Diz em que projeto. Exemplo: \"no \(board.projects.first?.name ?? "AXYOM")\".")
-                fact("Pedido", prompt)
+                Text("I understood this").sectionLabel(Theme.amber)
+                fact("Action", "New session")
+                fact("Agent", agent.map { ProviderName.display($0.providerId) } ?? "Claude")
+                fact("Project", target?.name ?? "Say which project. Example: \"in \(board.projects.first?.name ?? "AXYOM")\".")
+                fact("Request", prompt)
                 HStack(spacing: 8) {
-                    Button(sending ? "A pedir ao PC…" : "Confirmar e começar") {
+                    Button(sending ? "Asking the PC…" : "Confirm and start") {
                         if let target { Task { await start(agent: agent ?? .claude, project: target.id, prompt: prompt) } }
                     }
                     .buttonStyle(PrimaryButtonStyle())
                     .disabled(target == nil || sending || !model.pcStatus.isOnline)
-                    Button("Cancelar") { listener.transcript = "" }.buttonStyle(SecondaryButtonStyle()).frame(maxWidth: 110)
+                    Button("Cancel") { listener.transcript = "" }.buttonStyle(SecondaryButtonStyle()).frame(maxWidth: 110)
                 }
             }
             .card(fill: Theme.amberSurface, stroke: Theme.amberBorder)
         case .reply(let prompt):
-            actionCard(title: "Responder", detail: prompt, confirm: "Confirmar e enviar") { s in { client in
+            actionCard(title: "Answer", detail: prompt, confirm: "Confirm and send") { s in { client in
                 try await client.sendPrompt(sessionId: s.id, text: prompt, source: "voice", targetDeviceId: s.hostDeviceId ?? model.desktopId(forEncryptedProjectId: s.encryptedProjectId))
                 model.sessionPrompted(s.id)
-                return "Resposta enviada para \"\(s.title)\"."
+                return "Reply sent to \"\(s.title)\"."
             } }
         case .approve:
-            actionCard(title: "Aprovar", detail: "O primeiro pedido de permissão ou plano à espera nesta sessão.", confirm: "Confirmar e aprovar") { s in { client in
+            actionCard(title: "Approve", detail: "The first permission request or plan waiting in this session.", confirm: "Confirm and approve") { s in { client in
                 try await decide(s, allow: true, client: client)
             } }
         case .deny:
-            actionCard(title: "Recusar", detail: "O primeiro pedido de permissão ou plano à espera nesta sessão.", confirm: "Confirmar e recusar") { s in { client in
+            actionCard(title: "Refuse", detail: "The first permission request or plan waiting in this session.", confirm: "Confirm and refuse") { s in { client in
                 try await decide(s, allow: false, client: client)
             } }
         case .status:
-            Text("À espera de ti: \(board.waiting.count). A trabalhar: \(board.working.count).")
+            Text("Waiting for you: \(board.waiting.count). Working: \(board.working.count).")
                 .font(.subheadline).foregroundStyle(Theme.textSoft).card()
         case .empty:
-            Text("Não percebi nada. Tenta outra vez.").font(.subheadline).foregroundStyle(Theme.muted)
+            Text("I did not understand. Try again.").font(.subheadline).foregroundStyle(Theme.muted)
         }
     }
 
@@ -114,18 +114,18 @@ struct VoiceView: View {
     @ViewBuilder private func actionCard(title: String, detail: String, confirm: String,
                                          run: @escaping (FleetSession) -> ((RemoteClient) async throws -> String)) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Entendi isto").sectionLabel(Theme.amber)
-            fact("Ação", title)
-            fact("Sessão", targetSession.map { "\($0.title) · \($0.projectName)" } ?? "Nenhuma sessão encontrada.")
-            fact("Detalhe", detail)
+            Text("I understood this").sectionLabel(Theme.amber)
+            fact("Action", title)
+            fact("Session", targetSession.map { "\($0.title) · \($0.projectName)" } ?? "No session found.")
+            fact("Detail", detail)
             if let done { Text(done).font(.subheadline).foregroundStyle(Theme.green) }
             HStack(spacing: 8) {
-                Button(sending ? "A enviar…" : confirm) {
+                Button(sending ? "Sending…" : confirm) {
                     if let s = targetSession { Task { await perform(run(s)) } }
                 }
                 .buttonStyle(PrimaryButtonStyle())
                 .disabled(targetSession == nil || sending || !model.snapshot.connected)
-                Button("Cancelar") { listener.transcript = "" }.buttonStyle(SecondaryButtonStyle()).frame(maxWidth: 110)
+                Button("Cancel") { listener.transcript = "" }.buttonStyle(SecondaryButtonStyle()).frame(maxWidth: 110)
             }
         }
         .card(fill: Theme.amberSurface, stroke: Theme.amberBorder)
@@ -141,7 +141,7 @@ struct VoiceView: View {
         } catch RemoteClient.ClientError.refused(let why) {
             failure = why
         } catch {
-            failure = "Não consegui falar com o PC."
+            failure = "Could not reach the PC."
         }
     }
 
@@ -151,16 +151,16 @@ struct VoiceView: View {
         let target = s.hostDeviceId ?? model.desktopId(forEncryptedProjectId: s.encryptedProjectId)
         if let p = PendingPrompts.permissions(in: items).first {
             try await client.respondToPermission(sessionId: s.id, promptId: p.id, allow: allow, targetDeviceId: target)
-            return allow ? "Aprovado uma vez: \(p.rawCommand.isEmpty ? p.patternDisplayName : p.rawCommand)." : "Recusado: \(p.rawCommand.isEmpty ? p.patternDisplayName : p.rawCommand)."
+            return allow ? "Approved once: \(p.rawCommand.isEmpty ? p.patternDisplayName : p.rawCommand)." : "Recusado: \(p.rawCommand.isEmpty ? p.patternDisplayName : p.rawCommand)."
         }
         if let plan = PendingPrompts.plans(in: items).first {
             try await client.respondToPlan(sessionId: s.id, promptId: plan.id, approved: allow, targetDeviceId: target)
             return allow ? "Plano aprovado." : "Plano recusado."
         }
         if !PendingPrompts.questions(in: items).isEmpty {
-            throw RemoteClient.ClientError.refused("Esta sessão faz uma pergunta com opções. Abre a sessão para escolher.")
+            throw RemoteClient.ClientError.refused("This session asks a question with options. Open the session to choose.")
         }
-        throw RemoteClient.ClientError.refused("Não há nada à espera de aprovação nesta sessão.")
+        throw RemoteClient.ClientError.refused("Nothing is waiting for approval in this session.")
     }
 
     private func fact(_ label: String, _ value: String) -> some View {
@@ -184,11 +184,11 @@ struct VoiceView: View {
             _ = try await client.createSession(projectId: project, provider: agent.providerId, prompt: prompt, targetDeviceId: model.desktopId(forEncryptedProjectId: encrypted))
             dismiss()
         } catch RemoteClient.ClientError.timeout {
-            failure = "O PC não respondeu em 30 segundos."
+            failure = "The PC did not answer in 30 seconds."
         } catch RemoteClient.ClientError.refused(let why) {
             failure = "O PC recusou: \(why)"
         } catch {
-            failure = "Não consegui falar com o PC."
+            failure = "Could not reach the PC."
         }
     }
 }

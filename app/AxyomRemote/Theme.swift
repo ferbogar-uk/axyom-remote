@@ -49,7 +49,7 @@ enum Theme {
         case "Planeamento": return Color(light: 0x2F7BFF, dark: 0x6AA6FF)
         case "A implementar": return phase
         case "A validar": return Color(light: 0x8A4FD6, dark: 0xB58CFF)
-        case "Concluído": return green
+        case "Done": return green
         default: return Color(light: 0x8A8F98, dark: 0x8A8F98)
         }
     }

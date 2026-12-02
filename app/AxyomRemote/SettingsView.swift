@@ -26,17 +26,17 @@ struct SettingsView: View {
     }
 
     private var voiceOptions: [(String, String)] {
-        guard let s = model.voiceStatus, s.configured else { return [("system", "Voz do iPhone")] }
-        return [("", "Igual ao PC (Azure)")] + s.voices.map { ($0.id, $0.label) } + [("system", "Voz do iPhone")]
+        guard let s = model.voiceStatus, s.configured else { return [("system", "iPhone voice")] }
+        return [("", "Same as the PC (Azure)")] + s.voices.map { ($0.id, $0.label) } + [("system", "iPhone voice")]
     }
 
     private var voiceFooter: String {
-        guard let s = model.voiceStatus else { return "Voz neural: o servidor não respondeu, uso a voz do iPhone." }
-        guard s.configured else { return "Voz neural: o servidor ainda não tem a chave Azure, uso a voz do iPhone." }
+        guard let s = model.voiceStatus else { return "Neural voice: the server did not answer, using the iPhone voice." }
+        guard s.configured else { return "Neural voice: the server has no Azure key yet, using the iPhone voice." }
         let used = s.usedChars.formatted(.number.locale(Locale(identifier: "pt_PT")))
         let cap = s.monthlyCharCap.formatted(.number.locale(Locale(identifier: "pt_PT")))
-        return s.exhausted ? "Voz neural: limite do mês atingido (\(used) de \(cap) caracteres), uso a voz do iPhone."
-                           : "Voz neural Azure: \(used) de \(cap) caracteres usados este mês. Se falhar, a app usa a voz do iPhone. " + (s.stt ? "Ouvir: Azure transcreve o que dizes." : "Ouvir: ditado do iPhone (o servidor ainda não transcreve).")
+        return s.exhausted ? "Neural voice: monthly limit reached (\(used) of \(cap) characters), using the iPhone voice."
+                           : "Azure neural voice: \(used) of \(cap) characters used this month. If it fails, the app uses the iPhone voice. " + (s.stt ? "Listening: Azure transcribes what you say." : "Listening: iPhone dictation (the server does not transcribe yet).")
     }
     @AppStorage(Prefs.Key.haptics) private var haptics = true
     @AppStorage(Prefs.Key.notifyLimit) private var notifyLimit = true
@@ -51,9 +51,9 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Computadores") {
+                Section("Computers") {
                     if desktops.isEmpty {
-                        row("desktopcomputer", "Nenhum PC visto ainda", detail: model.snapshot.connected ? nil : "a ligar…")
+                        row("desktopcomputer", "No PC seen yet", detail: model.snapshot.connected ? nil : "connecting…")
                     }
                     ForEach(desktops, id: \.deviceId) { pc in
                         HStack(spacing: 14) {
@@ -63,7 +63,7 @@ struct SettingsView: View {
                                 HStack(spacing: 6) {
                                     Circle().fill(pc.isOnline == true ? Theme.green : Theme.muted).frame(width: 7, height: 7)
                                     Text(pc.isOnline == true ? "Ligado" : "Desligado").font(.footnote).foregroundStyle(Theme.muted)
-                                    if let n = pc.syncedProjectIds?.count { Text("· \(n) projeto\(n == 1 ? "" : "s")").font(.footnote).foregroundStyle(Theme.muted) }
+                                    if let n = pc.syncedProjectIds?.count { Text("· \(n) project\(n == 1 ? "" : "s")").font(.footnote).foregroundStyle(Theme.muted) }
                                 }
                             }
                         }
@@ -72,14 +72,14 @@ struct SettingsView: View {
                 }
 
                 if !model.snapshot.planUsage.isEmpty {
-                    Section("Uso do plano") {
+                    Section("Plan usage") {
                         PlanUsageStrip(usage: model.snapshot.planUsage)
                             .listRowInsets(EdgeInsets())
                             .listRowBackground(Color.clear)
                     }
                 }
 
-                Section("Aparência") {
+                Section("Appearance") {
                     HStack(spacing: 12) {
                         appearanceCard("light", "Claro")
                         appearanceCard("dark", "Escuro")
@@ -90,67 +90,67 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    pickerRow("waveform", "Voz", selection: voiceChoice, options: voiceOptions)
-                    pickerRow("globe", "Idioma da voz", selection: $voiceLanguage, options: [("pt-BR", "Português (Brasil)"), ("pt-PT", "Português (Portugal)")])
-                    pickerRow("speaker.wave.2", "Velocidade da leitura", selection: $speechRate, options: [("slow", "Devagar"), ("normal", "Normal"), ("fast", "Rápida")])
+                    pickerRow("waveform", "Voice", selection: voiceChoice, options: voiceOptions)
+                    pickerRow("globe", "Voice language", selection: $voiceLanguage, options: [("pt-BR", "Portuguese (Brazil)"), ("pt-PT", "Portuguese (Portugal)")])
+                    pickerRow("speaker.wave.2", "Reading speed", selection: $speechRate, options: [("slow", "Slow"), ("normal", "Normal"), ("fast", "Fast")])
                     HStack(spacing: 14) {
                         Image(systemName: "timer").frame(width: 26).foregroundStyle(Theme.text)
-                        Text("Enviar após silêncio").foregroundStyle(Theme.text)
+                        Text("Send after silence").foregroundStyle(Theme.text)
                         Spacer()
                         Picker("", selection: $silence) {
-                            Text("1,5 s").tag(1.5)
-                            Text("1,8 s").tag(1.8)
-                            Text("2,5 s").tag(2.5)
+                            Text("1.5 s").tag(1.5)
+                            Text("1.8 s").tag(1.8)
+                            Text("2.5 s").tag(2.5)
                         }
                         .labelsHidden()
                         .tint(Theme.muted)
                     }
                     .listRowBackground(Theme.surface)
                 } header: {
-                    Text("Voz e ditado")
+                    Text("Voice and dictation")
                 } footer: {
-                    Text("Na conversa por voz, a app envia quando ficas este tempo em silêncio e lê a resposta em voz alta. " + voiceFooter)
+                    Text("In a voice conversation the app sends after this much silence and reads the answer aloud. " + voiceFooter)
                 }
 
                 Section {
-                    toggleRow("bell", "Avisar quando um agente espera por ti", isOn: $notifications)
-                    toggleRow("checkmark.circle", "Avisar quando um agente termina", isOn: $notifyFinished)
-                    toggleRow("gauge.with.dots.needle.67percent", "Avisar quando um plano passa dos 80%", isOn: $notifyLimit)
-                    toggleRow("platter.filled.top.iphone", "Sessão na Dynamic Island", isOn: $liveActivity)
+                    toggleRow("bell", "Alert when an agent waits for you", isOn: $notifications)
+                    toggleRow("checkmark.circle", "Alert when an agent finishes", isOn: $notifyFinished)
+                    toggleRow("gauge.with.dots.needle.67percent", "Alert when a plan passes 80%", isOn: $notifyLimit)
+                    toggleRow("platter.filled.top.iphone", "Session in the Dynamic Island", isOn: $liveActivity)
                         .onChange(of: liveActivity) { _, on in if !on { LiveActivities.shared.endAll() } }
-                    row("waveform.path.ecg", "Estado da Live Activity", detail: LiveActivities.shared.lastResult)
+                    row("waveform.path.ecg", "Live Activity status", detail: LiveActivities.shared.lastResult)
                         .listRowBackground(Theme.surface)
-                    row("link", "Último toque num widget ou na ilha", detail: UserDefaults.standard.string(forKey: "lastOpenURL") ?? "Nenhum link chegou à app ainda.")
+                    row("link", "Last tap on a widget or the island", detail: UserDefaults.standard.string(forKey: "lastOpenURL") ?? "No link has reached the app yet.")
                         .listRowBackground(Theme.surface)
-                    toggleRow("faceid", "Pedir Face ID ao abrir", isOn: $faceID)
-                    row("iphone.radiowaves.left.and.right", "Avisos com a app fechada", detail: model.pushStatus)
+                    toggleRow("faceid", "Ask for Face ID on open", isOn: $faceID)
+                    row("iphone.radiowaves.left.and.right", "Alerts with the app closed", detail: model.pushStatus)
                         .listRowBackground(Theme.surface)
-                    toggleRow("hand.tap", "Vibração ao enviar", isOn: $haptics)
+                    toggleRow("hand.tap", "Vibration on send", isOn: $haptics)
                     Button {
                         if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                     } label: {
-                        row("gearshape", "Permissões no iPhone", detail: "microfone, câmara, avisos", chevron: true)
+                        row("gearshape", "iPhone permissions", detail: "microphone, camera, alerts", chevron: true)
                     }
                     .listRowBackground(Theme.surface)
                 } header: {
                     Text("App")
                 } footer: {
-                    Text("Com a app fechada ou o iPhone bloqueado, o servidor envia o aviso (texto genérico, sem conteúdo da conversa). Tocar no aviso abre a conversa.")
+                    Text("With the app closed or the iPhone locked, the server sends the alert (generic text, no conversation content). Tapping the alert opens the conversation.")
                 }
 
                 Section {
-                    TextField("Uma frase por linha", text: $quickReplies, axis: .vertical)
+                    TextField("One phrase per line", text: $quickReplies, axis: .vertical)
                         .lineLimit(3...8)
                         .foregroundStyle(Theme.text)
                         .listRowBackground(Theme.surface)
                 } header: {
-                    Text("Respostas rápidas")
+                    Text("Quick replies")
                 } footer: {
-                    Text("Aparecem por cima da caixa de texto numa conversa. Um toque envia.")
+                    Text("They appear above the text box in a conversation. One tap sends.")
                 }
 
-                Section("Sobre") {
-                    row("info.circle", "Versão", detail: Self.version)
+                Section("About") {
+                    row("info.circle", "Version", detail: Self.version)
                     row("server.rack", "Servidor", detail: model.pairing.map { URL(string: $0.server)?.host ?? $0.server } ?? "—")
                 }
 
@@ -158,7 +158,7 @@ struct SettingsView: View {
                     Button { confirmUnpair = true } label: {
                         HStack(spacing: 14) {
                             Image(systemName: "rectangle.portrait.and.arrow.right").frame(width: 26)
-                            Text("Desemparelhar este iPhone")
+                            Text("Unpair this iPhone")
                         }
                         .foregroundStyle(Theme.danger)
                     }
@@ -167,20 +167,20 @@ struct SettingsView: View {
             }
             .scrollContentBackground(.hidden)
             .background(Theme.background)
-            .navigationTitle("Definições")
+            .navigationTitle("Settings")
             .task { await model.refreshVoice() }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { dismiss() } label: { Image(systemName: "xmark").foregroundStyle(Theme.text) }
-                        .accessibilityLabel("Fechar")
+                        .accessibilityLabel("Close")
                 }
             }
-            .confirmationDialog("Desemparelhar este iPhone?", isPresented: $confirmUnpair, titleVisibility: .visible) {
-                Button("Desemparelhar", role: .destructive) { model.unpair(); dismiss() }
-                Button("Cancelar", role: .cancel) {}
+            .confirmationDialog("Unpair this iPhone?", isPresented: $confirmUnpair, titleVisibility: .visible) {
+                Button("Unpair", role: .destructive) { model.unpair(); dismiss() }
+                Button("Cancel", role: .cancel) {}
             } message: {
-                Text("Apaga a chave guardada neste iPhone. Para voltar, gera um código novo no PC.")
+                Text("Deletes the key stored on this iPhone. To come back, generate a new code on the PC.")
             }
         }
     }
@@ -252,7 +252,7 @@ struct SettingsView: View {
         }
         .buttonStyle(.plain)
         .frame(maxWidth: .infinity)
-        .accessibilityLabel("Aparência \(label)")
+        .accessibilityLabel("Appearance \(label)")
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 

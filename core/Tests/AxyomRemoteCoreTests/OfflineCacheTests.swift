@@ -30,7 +30,7 @@ final class OfflineCacheTests: XCTestCase {
     func testClientShowsCachedSessionsBeforeConnecting() async throws {
         let crypto = try SyncCrypto(seed: "seed", memberId: "owner")
         let cache = tempCache()
-        let p = try crypto.encrypt("/p"), t = try crypto.encrypt("Antes")
+        let p = try crypto.encrypt("/p"), t = try crypto.encrypt("Earlier")
         cache.saveIndex([SessionIndexEntry(sessionId: "s1", encryptedProjectId: p.ciphertext, projectIdIv: p.iv, encryptedTitle: t.ciphertext, titleIv: t.iv,
                                            provider: "claude-code", lastMessageAt: 1, createdAt: 1, updatedAt: 1)])
         let pairing = PairingPayload(server: "https://sync.example", key: "k", seed: "seed", issuedAt: 0)
@@ -38,7 +38,7 @@ final class OfflineCacheTests: XCTestCase {
         let client = RemoteClient(pairing: pairing, crypto: crypto, device: phone, factory: { _ in throw URLError(.notConnectedToInternet) })
         await client.useCache(cache)
         let snap = await client.currentSnapshot()
-        XCTAssertEqual(snap.sessions.map(\.title), ["Antes"])
+        XCTAssertEqual(snap.sessions.map(\.title), ["Earlier"])
         XCTAssertFalse(snap.connected)
     }
 

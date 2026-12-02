@@ -31,17 +31,17 @@ final class SessionInfoTests: XCTestCase {
     }
 
     func testActivityLabels() {
-        XCTAssertEqual(AgentActivity.current([row(#"{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{}}]}}"#)]), "A correr um comando")
-        XCTAssertEqual(AgentActivity.current([row(#"{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Read"}]}}"#)]), "A ler ficheiros")
-        XCTAssertEqual(AgentActivity.current([row(#"{"type":"thinking","subtype":"delta","text":"x"}"#)]), "A pensar")
-        XCTAssertEqual(AgentActivity.current([row(#"{"type":"item.started","item":{"type":"command_execution","command":"ls"}}"#)]), "A correr um comando")
-        XCTAssertEqual(AgentActivity.current([row("olá", "input")]), "A pensar")
-        XCTAssertEqual(AgentActivity.current([]), "A trabalhar")
+        XCTAssertEqual(AgentActivity.current([row(#"{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{}}]}}"#)]), "Running a command")
+        XCTAssertEqual(AgentActivity.current([row(#"{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Read"}]}}"#)]), "Reading files")
+        XCTAssertEqual(AgentActivity.current([row(#"{"type":"thinking","subtype":"delta","text":"x"}"#)]), "Thinking")
+        XCTAssertEqual(AgentActivity.current([row(#"{"type":"item.started","item":{"type":"command_execution","command":"ls"}}"#)]), "Running a command")
+        XCTAssertEqual(AgentActivity.current([row("olá", "input")]), "Thinking")
+        XCTAssertEqual(AgentActivity.current([]), "Working")
     }
 
     func testConnectionMessagesHideRawErrors() {
-        XCTAssertEqual(ConnectionMessage.from(URLError(.notConnectedToInternet)), "Sem ligação à internet")
-        XCTAssertEqual(ConnectionMessage.from(URLError(.timedOut)), "Sem ligação ao servidor")
+        XCTAssertEqual(ConnectionMessage.from(URLError(.notConnectedToInternet)), "No internet connection")
+        XCTAssertEqual(ConnectionMessage.from(URLError(.timedOut)), "No connection to the server")
         let leaky = NSError(domain: "x", code: 1, userInfo: [NSLocalizedDescriptionKey: "wss://s/sync?token=SECRET"])
         XCTAssertFalse(ConnectionMessage.from(leaky).contains("token"))
     }

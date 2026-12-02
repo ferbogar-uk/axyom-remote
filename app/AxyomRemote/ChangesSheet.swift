@@ -2,7 +2,7 @@ import SwiftUI
 import AxyomRemoteCore
 
 /// Everything the agent changed in this session, file by file. "Revisto" is a tick kept on the
-/// phone only (it does not touch the PC); "Pedir para desfazer" writes the request for the agent
+/// phone only (it does not touch the PC); "Ask to undo" writes the request for the agent
 /// into the reply box, so nothing is sent until you press send.
 struct ChangesSheet: View {
     let sessionId: String
@@ -27,21 +27,21 @@ struct ChangesSheet: View {
                     }
                 } header: {
                     HStack(spacing: 6) {
-                        Text("\(changes.count) \(changes.count == 1 ? "ficheiro" : "ficheiros")")
+                        Text("\(changes.count) \(changes.count == 1 ? "file" : "files")")
                         Text("+\(t.added)").foregroundStyle(.green)
                         Text("−\(t.removed)").foregroundStyle(.red)
                         Spacer()
-                        Text("\(changes.filter { reviewed.contains(key($0)) }.count)/\(changes.count) revistos")
+                        Text("\(changes.filter { reviewed.contains(key($0)) }.count)/\(changes.count) reviewed")
                     }
                     .font(.caption.monospacedDigit())
                 }
             }
             .scrollContentBackground(.hidden)
             .background(Theme.background.ignoresSafeArea())
-            .navigationTitle("Alterações")
+            .navigationTitle("Changes")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Fechar") { dismiss() } } }
-            .overlay { if changes.isEmpty { Text("O agente ainda não alterou ficheiros nesta sessão.").font(.subheadline).foregroundStyle(Theme.muted).padding() } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Close") { dismiss() } } }
+            .overlay { if changes.isEmpty { Text("The agent has not changed any files in this session yet.").font(.subheadline).foregroundStyle(Theme.muted).padding() } }
         }
     }
 
@@ -52,7 +52,7 @@ struct ChangesSheet: View {
                 .frame(width: 26)
             VStack(alignment: .leading, spacing: 2) {
                 Text(c.name).font(.subheadline).foregroundStyle(Theme.text).lineLimit(1)
-                Text((c.folder ?? "") + (c.edits > 1 ? " · \(c.edits) edições" : "")).font(.caption).foregroundStyle(Theme.muted).lineLimit(1)
+                Text((c.folder ?? "") + (c.edits > 1 ? " · \(c.edits) edits" : "")).font(.caption).foregroundStyle(Theme.muted).lineLimit(1)
             }
             Spacer(minLength: 0)
             HStack(spacing: 4) {
@@ -97,10 +97,10 @@ private struct FileChangeDetail: View {
                 }
                 .buttonStyle(.borderedProminent).tint(isReviewed ? .green : Theme.accent)
                 Button(role: .destructive, action: onUndo) {
-                    Label("Pedir ao agente para desfazer", systemImage: "arrow.uturn.backward").frame(maxWidth: .infinity).padding(.vertical, 6)
+                    Label("Ask the agent to undo", systemImage: "arrow.uturn.backward").frame(maxWidth: .infinity).padding(.vertical, 6)
                 }
                 .buttonStyle(.bordered)
-                Text("“Revisto” fica só neste iPhone. “Desfazer” escreve o pedido na caixa de resposta; só vai quando carregares em enviar.")
+                Text("“Reviewed” stays on this iPhone only. “Undo” writes the request in the reply box; it is only sent when you tap send.")
                     .font(.caption).foregroundStyle(Theme.muted)
             }
             .padding()

@@ -109,7 +109,7 @@ struct SessionView: View {
                         }
                     }
                     if !loading && visible.isEmpty && failure == nil {
-                        Text("Esta sessão ainda não tem mensagens legíveis.").font(.subheadline).foregroundStyle(Theme.muted)
+                        Text("This session has no readable messages yet.").font(.subheadline).foregroundStyle(Theme.muted)
                     }
                     if let live = liveText {
                         // The reply as the agent writes it (request #11); replaced by the final message.
@@ -170,7 +170,7 @@ struct SessionView: View {
                         follow = true
                     } label: { jumpLabel }
                     .padding(.bottom, 8)
-                    .accessibilityLabel(unseen > 0 ? "Ir para o fim, \(unseen) mensagens novas" : "Ir para o fim")
+                    .accessibilityLabel(unseen > 0 ? "Jump to the end, \(unseen) new messages" : "Jump to the end")
                 }
             }
         }
@@ -188,13 +188,13 @@ struct SessionView: View {
         }
         .sheet(isPresented: $showChanges) {
             ChangesSheet(sessionId: sessionId, changes: ChangedFiles.build(visible)) { c in
-                draft = "Desfaz as alterações que fizeste em \(c.path)."
+                draft = "Undo the changes you made in \(c.path)."
             }
         }
         .sheet(isPresented: $showInfo) { SessionInfoSheet(sessionId: sessionId, modelName: chosenModel?.name ?? modelLabel).environmentObject(model) }
         .safeAreaInset(edge: .bottom) { composer }
         .background(Theme.background)
-        .navigationTitle(session?.title ?? "Sessão")
+        .navigationTitle(session?.title ?? "Session")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(Theme.background, for: .navigationBar)
         .toolbar {
@@ -202,7 +202,7 @@ struct SessionView: View {
                 HStack(spacing: 8) {
                     if let provider = session?.provider { AgentBadge(provider: provider, size: 22) }
                     VStack(spacing: 1) {
-                        Text(session?.title ?? "Sessão").font(.headline).foregroundStyle(Theme.text).lineLimit(1)
+                        Text(session?.title ?? "Session").font(.headline).foregroundStyle(Theme.text).lineLimit(1)
                         if let wt = session?.worktreeName {
                             Label(session?.branch.map { "\(wt) · \($0)" } ?? wt, systemImage: "arrow.triangle.branch")
                                 .font(.caption2).foregroundStyle(Theme.muted).lineLimit(1)
@@ -215,21 +215,21 @@ struct SessionView: View {
                     Image(systemName: "stop.circle").foregroundStyle(session?.isExecuting == true ? Theme.danger : Theme.muted)
                 }
                 .disabled(!online || busyId != nil || session?.isExecuting != true)
-                .accessibilityLabel("Parar o agente")
+                .accessibilityLabel("Stop the agent")
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
-                    Button { searching = true; searchFocused = true } label: { Label("Procurar na conversa", systemImage: "magnifyingglass") }
+                    Button { searching = true; searchFocused = true } label: { Label("Search in the conversation", systemImage: "magnifyingglass") }
                     let changed = ChangedFiles.build(visible).count
-                    Button { showChanges = true } label: { Label(changed > 0 ? "Alterações (\(changed))" : "Alterações", systemImage: "plusminus.circle") }
-                    Button { showInfo = true } label: { Label("Informação da sessão", systemImage: "info.circle") }
-                    Button { Task { await fullLoad() } } label: { Label("Atualizar conversa", systemImage: "arrow.clockwise") }
-                    Button { startConversation() } label: { Label("Conversa por voz", systemImage: "waveform") }
-                    Button(role: .destructive) { Task { await stop() } } label: { Label("Parar o agente", systemImage: "stop.circle") }
+                    Button { showChanges = true } label: { Label(changed > 0 ? "Changes (\(changed))" : "Changes", systemImage: "plusminus.circle") }
+                    Button { showInfo = true } label: { Label("Session info", systemImage: "info.circle") }
+                    Button { Task { await fullLoad() } } label: { Label("Refresh conversation", systemImage: "arrow.clockwise") }
+                    Button { startConversation() } label: { Label("Voice conversation", systemImage: "waveform") }
+                    Button(role: .destructive) { Task { await stop() } } label: { Label("Stop the agent", systemImage: "stop.circle") }
                 } label: {
                     Image(systemName: "ellipsis").foregroundStyle(Theme.text).frame(width: 32, height: 32)
                 }
-                .accessibilityLabel("Mais opções")
+                .accessibilityLabel("More options")
             }
         }
         .task {
@@ -342,13 +342,13 @@ struct SessionView: View {
     private var composer: some View {
         VStack(alignment: .leading, spacing: 6) {
             if let problem = listener.problem { Text(problem).font(.caption).foregroundStyle(Theme.danger).padding(.horizontal, 8) }
-            if !online { Text("O PC está offline: a resposta fica guardada e corre quando ele ligar.").font(.caption).foregroundStyle(Theme.muted).padding(.horizontal, 8) }
+            if !online { Text("The PC is offline: the reply is kept and runs when it comes online.").font(.caption).foregroundStyle(Theme.muted).padding(.horizontal, 8) }
             queueTray
             if !conversation && draft.isEmpty && images.isEmpty && !typing { quickReplyRow }
             VStack(alignment: .leading, spacing: 10) {
                 AttachmentTray(images: $images)
                 if listener.listening && !conversation {
-                    Text(listener.transcribing ? "A transcrever…" : listener.transcript.isEmpty ? "A ouvir…" : "“\(listener.transcript)”")
+                    Text(listener.transcribing ? "A transcrever…" : listener.transcript.isEmpty ? "Listening…" : "“\(listener.transcript)”")
                         .font(.body).foregroundStyle(Theme.textSoft).lineLimit(4)
                 }
                 if conversation {
@@ -357,9 +357,9 @@ struct SessionView: View {
                         .font(.body.italic()).foregroundStyle(Theme.text).lineLimit(3)
                         .frame(maxWidth: .infinity, minHeight: 22, alignment: .leading)
                         .padding(.horizontal, 4)
-                        .accessibilityLabel(listener.transcript.isEmpty ? "Conversa por voz" : listener.transcript)
+                        .accessibilityLabel(listener.transcript.isEmpty ? "Voice conversation" : listener.transcript)
                 } else {
-                    TextField("", text: $draft, prompt: Text("Responder ao agente…").foregroundStyle(Theme.textSoft), axis: .vertical)
+                    TextField("", text: $draft, prompt: Text("Reply to the agent…").foregroundStyle(Theme.textSoft), axis: .vertical)
                         .lineLimit(1...6)
                         .focused($typing)
                         .font(.body)
@@ -368,13 +368,13 @@ struct SessionView: View {
                 }
                 HStack(spacing: 10) {
                     Menu {
-                        Button { showPhotos = true } label: { Label("Escolher fotografias", systemImage: "photo.on.rectangle") }
-                        Button { showCamera = true } label: { Label("Tirar foto", systemImage: "camera") }
+                        Button { showPhotos = true } label: { Label("Choose photos", systemImage: "photo.on.rectangle") }
+                        Button { showCamera = true } label: { Label("Take photo", systemImage: "camera") }
                     } label: {
                         Image(systemName: "plus").font(.body.weight(.semibold)).foregroundStyle(Theme.text)
                             .frame(width: 40, height: 40).background(Theme.text.opacity(0.08), in: Circle())
                     }
-                    .accessibilityLabel("Anexar imagem")
+                    .accessibilityLabel("Attach image")
                     modelChip
                     Spacer(minLength: 0)
                     Button {
@@ -386,7 +386,7 @@ struct SessionView: View {
                             .font(.body.weight(.semibold)).foregroundStyle(Theme.text)
                             .frame(width: 40, height: 40).background(Theme.text.opacity(0.08), in: Circle())
                     }
-                    .accessibilityLabel(conversation ? "Terminar conversa por voz" : listener.listening ? "Parar o ditado" : "Ditar")
+                    .accessibilityLabel(conversation ? "End voice conversation" : listener.listening ? "Parar o ditado" : "Ditar")
                     actionButton
                 }
             }
@@ -430,7 +430,7 @@ struct SessionView: View {
         let shape = Capsule()
         return HStack(spacing: 6) {
             Image(systemName: "arrow.down")
-            if unseen > 0 { Text(unseen == 1 ? "1 nova" : "\(unseen) novas") }
+            if unseen > 0 { Text(unseen == 1 ? "1 new" : "\(unseen) novas") }
         }
         .font(.footnote.weight(.bold))
         .foregroundStyle(Theme.text)
@@ -441,7 +441,7 @@ struct SessionView: View {
         .shadow(color: Color.black.opacity(0.35), radius: 10, y: 3)
     }
 
-    /// Phrases from Settings > Respostas rápidas; one tap sends.
+    /// Phrases from Settings > Quick replies; one tap sends.
     private var quickReplyRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
@@ -508,7 +508,7 @@ struct SessionView: View {
                     .symbolEffect(.variableColor.iterative, isActive: phase == .waiting)
             }
             .buttonStyle(.plain)        // a disabled button is dimmed by iOS and turned the orange brown
-            .accessibilityLabel(phase == .listening ? "Enviar já" : phase == .speaking ? "Interromper" : phase == .waiting ? "À espera do agente" : "Falar")
+            .accessibilityLabel(phase == .listening ? "Send now" : phase == .speaking ? "Interrupt" : phase == .waiting ? "Waiting for the agent" : "Speak")
         } else {
             sendButton
         }
@@ -529,15 +529,15 @@ struct SessionView: View {
                 .opacity(hasContent && !canSend ? 0.45 : 1)
         }
         .disabled(hasContent ? !canSend : !model.snapshot.connected)
-        .accessibilityLabel(hasContent ? (busy ? "Pôr na fila" : "Enviar") : "Começar conversa por voz")
+        .accessibilityLabel(hasContent ? (busy ? "Queue" : "Send") : "Start voice conversation")
         .contextMenu {
             // While the agent works, a tap queues; hold for "send now" (like Claude).
             if hasContent && busy {
                 Button { let text = draft; Task { await send(text, source: "keyboard", images: images) } } label: {
-                    Label("Pôr na fila", systemImage: "text.append")
+                    Label("Queue", systemImage: "text.append")
                 }
                 Button { let text = draft; Task { await send(text, source: "keyboard", images: images, now: true) } } label: {
-                    Label("Enviar agora", systemImage: "arrow.uturn.forward")
+                    Label("Send now", systemImage: "arrow.uturn.forward")
                 }
             }
         }
@@ -571,9 +571,9 @@ struct SessionView: View {
     private var modelChip: some View {
         Menu {
             if modelChoices.isEmpty {
-                Text("O PC ainda não enviou a lista de modelos.")
+                Text("The PC has not sent the model list yet.")
             } else {
-                Section("Modelo") {
+                Section("Model") {
                     ForEach(modelChoices) { m in
                         Button {
                             pendingModel = m.id
@@ -584,7 +584,7 @@ struct SessionView: View {
                     }
                 }
                 if let efforts = chosenModel?.efforts, !efforts.isEmpty {
-                    Section("Esforço") {
+                    Section("Effort") {
                         ForEach(efforts, id: \.self) { e in
                             Button { pendingEffort = e } label: {
                                 let name = ModelPicker.effortLabel(e) ?? e
@@ -593,7 +593,7 @@ struct SessionView: View {
                         }
                     }
                 }
-                Section { Text("Muda a partir da próxima mensagem.") }
+                Section { Text("Changes from the next message.") }
             }
         } label: {
             HStack(spacing: 4) {
@@ -607,7 +607,7 @@ struct SessionView: View {
             .padding(.horizontal, 12).frame(minHeight: 36)
             .background(Theme.text.opacity(0.08), in: Capsule())
         }
-        .accessibilityLabel("Modelo e esforço: \(chosenModel?.name ?? modelLabel)")
+        .accessibilityLabel("Model and effort: \(chosenModel?.name ?? modelLabel)")
     }
 
     /// Prompts waiting for the agent: the PC's queue plus the ones this phone just
@@ -627,17 +627,17 @@ struct SessionView: View {
                         Image(systemName: "clock").font(.footnote).foregroundStyle(Theme.muted)
                         Text(q.text).font(.subheadline).foregroundStyle(Theme.textSoft).lineLimit(1)
                         Spacer(minLength: 6)
-                        Button("Anular") { removeQueued(q) }
+                        Button("Undo") { removeQueued(q) }
                             .font(.footnote).foregroundStyle(Theme.muted)
                             .disabled(busyId != nil)
-                        Button("Enviar agora") { sendNow() }
+                        Button("Send now") { sendNow() }
                             .font(.footnote.weight(.semibold)).foregroundStyle(Theme.text)
                             .padding(.horizontal, 10).frame(minHeight: 30)
                             .background(Theme.elevated, in: Capsule())
                             .disabled(busyId != nil || !online)
                     }
                 }
-                Text("Na fila: corre quando o agente acabar o que está a fazer.").font(.caption).foregroundStyle(Theme.muted)
+                Text("Queued: runs when the agent finishes what it is doing.").font(.caption).foregroundStyle(Theme.muted)
             }
             .padding(12)
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -656,10 +656,10 @@ struct SessionView: View {
                 localQueued.removeAll { $0.id == q.id }
                 removedQueued.insert(q.id)
                 if draft.isEmpty { draft = q.text }
-                notice = "Mensagem tirada da fila. Ficou na caixa para a editares."
+                notice = "Message taken out of the queue. It is in the box so you can edit it."
                 Prefs.tap()
             } catch {
-                actionError = "Não consegui falar com o PC. Tenta outra vez."
+                actionError = "Could not reach the PC. Try again."
             }
             busyId = nil
         }
@@ -672,10 +672,10 @@ struct SessionView: View {
             busyId = "sendnow"
             do {
                 try await client.sendNow(sessionId: sessionId, targetDeviceId: target)
-                notice = "A parar o que estava a fazer e a correr a tua mensagem agora."
+                notice = "Stopping what it was doing and running your message now."
                 Prefs.tap()
             } catch {
-                actionError = "Não consegui falar com o PC. Tenta outra vez."
+                actionError = "Could not reach the PC. Try again."
             }
             busyId = nil
         }
@@ -799,7 +799,7 @@ struct SessionView: View {
     private var searchBar: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass").foregroundStyle(Theme.muted)
-            TextField("Procurar na conversa", text: $query)
+            TextField("Search in the conversation", text: $query)
                 .focused($searchFocused)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 .foregroundStyle(Theme.text)
@@ -812,11 +812,11 @@ struct SessionView: View {
             Text(matches.isEmpty ? (query.count >= 2 ? "0" : "") : "\(matchIndex + 1)/\(matches.count)")
                 .font(.footnote.monospacedDigit()).foregroundStyle(Theme.muted)
             Button { jump(-1) } label: { Image(systemName: "chevron.up") }
-                .disabled(matches.isEmpty).accessibilityLabel("Resultado anterior")
+                .disabled(matches.isEmpty).accessibilityLabel("Previous result")
             Button { jump(1) } label: { Image(systemName: "chevron.down") }
-                .disabled(matches.isEmpty).accessibilityLabel("Resultado seguinte")
+                .disabled(matches.isEmpty).accessibilityLabel("Next result")
             Button { searching = false; query = ""; searchFocused = false } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.muted) }
-                .accessibilityLabel("Fechar pesquisa")
+                .accessibilityLabel("Close search")
         }
         .foregroundStyle(Theme.text)
         .padding(.horizontal, 12).frame(minHeight: 44)
@@ -826,33 +826,33 @@ struct SessionView: View {
     }
 
     @ViewBuilder private func copyButton(_ text: String) -> some View {
-        Button { UIPasteboard.general.string = text; Prefs.tap() } label: { Label("Copiar", systemImage: "doc.on.doc") }
-        ShareLink(item: text) { Label("Partilhar", systemImage: "square.and.arrow.up") }
+        Button { UIPasteboard.general.string = text; Prefs.tap() } label: { Label("Copy", systemImage: "doc.on.doc") }
+        ShareLink(item: text) { Label("Share", systemImage: "square.and.arrow.up") }
     }
 
     // MARK: Prompt cards
 
     @ViewBuilder private func permissionCard(_ p: PendingPermission) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("O agente pede permissão").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.amberLight)
+            Text("The agent asks for permission").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.amberLight)
             if !p.toolName.isEmpty { Text(p.toolName).font(.footnote).foregroundStyle(Theme.muted) }
             Text(p.rawCommand.isEmpty ? p.patternDisplayName : p.rawCommand)
                 .font(.system(.footnote, design: .monospaced)).foregroundStyle(Theme.text)
                 .padding(10).frame(maxWidth: .infinity, alignment: .leading)
                 .background(Theme.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            if p.isDestructive { Text("Atenção: esta ação pode ser destrutiva.").font(.footnote).foregroundStyle(Theme.danger) }
+            if p.isDestructive { Text("Warning: this action can be destructive.").font(.footnote).foregroundStyle(Theme.danger) }
             ForEach(p.warnings, id: \.self) { Text($0).font(.footnote).foregroundStyle(Theme.muted) }
             HStack(spacing: 10) {
-                Button("Recusar") { act(p.id) { try await $0.respondToPermission(sessionId: sessionId, promptId: p.id, allow: false, targetDeviceId: target) } }
+                Button("Refuse") { act(p.id) { try await $0.respondToPermission(sessionId: sessionId, promptId: p.id, allow: false, targetDeviceId: target) } }
                     .buttonStyle(SecondaryButtonStyle())
-                Button("Aprovar uma vez") { act(p.id) { try await $0.respondToPermission(sessionId: sessionId, promptId: p.id, allow: true, targetDeviceId: target) } }
+                Button("Approve once") { act(p.id) { try await $0.respondToPermission(sessionId: sessionId, promptId: p.id, allow: true, targetDeviceId: target) } }
                     .buttonStyle(PrimaryButtonStyle())
             }
             .disabled(busyId != nil || !online)
             HStack(spacing: 10) {
-                Button("Sempre nesta sessão") { act(p.id) { try await $0.respondToPermission(sessionId: sessionId, promptId: p.id, allow: true, scope: "session", targetDeviceId: target) } }
+                Button("Always in this session") { act(p.id) { try await $0.respondToPermission(sessionId: sessionId, promptId: p.id, allow: true, scope: "session", targetDeviceId: target) } }
                     .buttonStyle(SecondaryButtonStyle())
-                Button("Sempre neste projeto") { act(p.id) { try await $0.respondToPermission(sessionId: sessionId, promptId: p.id, allow: true, scope: "always", targetDeviceId: target) } }
+                Button("Always in this project") { act(p.id) { try await $0.respondToPermission(sessionId: sessionId, promptId: p.id, allow: true, scope: "always", targetDeviceId: target) } }
                     .buttonStyle(SecondaryButtonStyle())
             }
             .disabled(busyId != nil || !online)
@@ -862,7 +862,7 @@ struct SessionView: View {
 
     @ViewBuilder private func questionCard(_ q: PendingQuestion) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("O agente pergunta").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.amberLight)
+            Text("The agent asks").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.amberLight)
             ForEach(q.questions, id: \.self) { item in
                 VStack(alignment: .leading, spacing: 8) {
                     if !item.header.isEmpty { Text(item.header).sectionLabel() }
@@ -873,9 +873,9 @@ struct SessionView: View {
                 }
             }
             HStack(spacing: 10) {
-                Button("Ignorar") { act(q.id) { try await $0.answerQuestion(sessionId: sessionId, questionId: q.id, answers: [:], cancelled: true, targetDeviceId: target) } }
+                Button("Skip") { act(q.id) { try await $0.answerQuestion(sessionId: sessionId, questionId: q.id, answers: [:], cancelled: true, targetDeviceId: target) } }
                     .buttonStyle(SecondaryButtonStyle())
-                Button("Responder") {
+                Button("Answer") {
                     let answers = answerMap(q)
                     act(q.id) { try await $0.answerQuestion(sessionId: sessionId, questionId: q.id, answers: answers, targetDeviceId: target) }
                 }
@@ -908,25 +908,25 @@ struct SessionView: View {
 
     @ViewBuilder private func planCard(_ plan: PendingPlan) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("O agente quer aprovação do plano").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.amberLight)
+            Text("The agent wants approval of the plan").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.amberLight)
             if !plan.summary.isEmpty {
                 Text(plan.summary).font(.footnote).foregroundStyle(Theme.text)
                     .padding(10).frame(maxWidth: .infinity, alignment: .leading)
                     .background(Theme.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
             if let path = plan.filePath { Text(path).font(.caption).foregroundStyle(Theme.muted) }
-            TextField("Se recusares, diz o que mudar (opcional)", text: feedbackBinding(plan.id), axis: .vertical)
+            TextField("If you refuse, say what to change (optional)", text: feedbackBinding(plan.id), axis: .vertical)
                 .lineLimit(1...4)
                 .foregroundStyle(Theme.text)
                 .padding(10)
                 .background(Theme.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             HStack(spacing: 10) {
-                Button("Recusar") {
+                Button("Refuse") {
                     let feedback = planFeedback[plan.id]
                     act(plan.id) { try await $0.respondToPlan(sessionId: sessionId, promptId: plan.id, approved: false, feedback: feedback, targetDeviceId: target) }
                 }
                 .buttonStyle(SecondaryButtonStyle())
-                Button("Aprovar plano") { act(plan.id) { try await $0.respondToPlan(sessionId: sessionId, promptId: plan.id, approved: true, targetDeviceId: target) } }
+                Button("Approve plan") { act(plan.id) { try await $0.respondToPlan(sessionId: sessionId, promptId: plan.id, approved: true, targetDeviceId: target) } }
                     .buttonStyle(PrimaryButtonStyle())
             }
             .disabled(busyId != nil || !online)
@@ -937,7 +937,7 @@ struct SessionView: View {
     @ViewBuilder private func commitCard(_ c: PendingCommit) -> some View {
         let ticked = commitFiles[c.id] ?? Set(c.files)
         VStack(alignment: .leading, spacing: 10) {
-            Text("O agente propõe um commit").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.amberLight)
+            Text("The agent proposes a commit").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.amberLight)
             if !c.reasoning.isEmpty { Text(c.reasoning).font(.footnote).foregroundStyle(Theme.muted) }
             ForEach(c.files, id: \.self) { file in
                 let on = ticked.contains(file)
@@ -955,18 +955,18 @@ struct SessionView: View {
                 }
                 .buttonStyle(.plain)
             }
-            TextField("Mensagem do commit", text: Binding(get: { commitMessages[c.id] ?? c.message }, set: { commitMessages[c.id] = $0 }), axis: .vertical)
+            TextField("Commit message", text: Binding(get: { commitMessages[c.id] ?? c.message }, set: { commitMessages[c.id] = $0 }), axis: .vertical)
                 .lineLimit(1...4)
                 .font(.system(.footnote, design: .monospaced))
                 .foregroundStyle(Theme.text)
                 .padding(10)
                 .background(Theme.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             HStack(spacing: 10) {
-                Button("Cancelar") {
+                Button("Cancel") {
                     act(c.id) { try await $0.respondToCommit(sessionId: sessionId, proposalId: c.id, commit: false, files: [], message: "", targetDeviceId: target) }
                 }
                 .buttonStyle(SecondaryButtonStyle())
-                Button("Fazer commit") {
+                Button("Commit") {
                     let files = c.files.filter { ticked.contains($0) }
                     let message = (commitMessages[c.id] ?? c.message).trimmingCharacters(in: .whitespacesAndNewlines)
                     act(c.id) { try await $0.respondToCommit(sessionId: sessionId, proposalId: c.id, commit: true, files: files, message: message, targetDeviceId: target) }
@@ -1017,12 +1017,12 @@ struct SessionView: View {
             do {
                 try await work(client)
                 actionError = nil
-                notice = "Enviado ao PC."
+                notice = "Sent to the PC."
                 Prefs.tap()
                 try? await Task.sleep(nanoseconds: 1_500_000_000)
                 await fullLoad()
             } catch {
-                actionError = "Não consegui enviar ao PC. Confirma que o PC está ligado e tenta outra vez."
+                actionError = "Could not send to the PC. Check that the PC is online and try again."
             }
             busyId = nil
         }
@@ -1040,7 +1040,7 @@ struct SessionView: View {
             model.sessionPrompted(sessionId)
             if !images.isEmpty {
                 // Same wording the core uses when an image goes without text.
-                let shown = trimmed.isEmpty ? (images.count == 1 ? "Vê a imagem em anexo." : "Vê as imagens em anexo.") : trimmed
+                let shown = trimmed.isEmpty ? (images.count == 1 ? "See the attached image." : "See the attached images.") : trimmed
                 model.sentImages[sessionId + "|" + shown] = images.map(\.data)
             }
             if wasBusy && !now { localQueued.append(QueuedPreview(id: id, text: trimmed)) }
@@ -1048,13 +1048,13 @@ struct SessionView: View {
             draft = ""
             if !images.isEmpty { self.images = [] }
             actionError = nil
-            notice = !online ? "Resposta guardada. Corre quando o PC ligar."
-                : (wasBusy && !now) ? "Na fila. Corre quando o agente acabar." : "Resposta enviada. À espera do agente…"
+            notice = !online ? "Reply saved. Runs when the PC comes online."
+                : (wasBusy && !now) ? "Queued. Runs when the agent finishes." : "Reply sent. Waiting for the agent…"
             typing = false
         } catch RemoteClient.ClientError.notConnected {
-            actionError = "Sem ligação ao servidor. A tua resposta não foi enviada."
+            actionError = "No connection to the server. Your reply was not sent."
         } catch {
-            actionError = "Não consegui enviar a resposta. Tenta outra vez."
+            actionError = "Could not send the reply. Try again."
         }
     }
 
@@ -1066,7 +1066,7 @@ struct SessionView: View {
             actionError = nil
             notice = "Pedido de paragem enviado."
         } catch {
-            actionError = "Não consegui enviar o pedido de paragem ao PC. Confirma que o PC está ligado."
+            actionError = "Could not send the stop request to the PC. Check that the PC is online."
         }
         busyId = nil
     }
@@ -1080,7 +1080,7 @@ struct SessionView: View {
             failure = nil
             model.cache.saveTranscript(allItems, sessionId: sessionId)
         } catch {
-            if allItems.isEmpty { failure = "Não consegui ler esta sessão. Puxa para baixo para tentar outra vez." }
+            if allItems.isEmpty { failure = "Could not read this session. Pull down to try again." }
         }
         loading = false
     }

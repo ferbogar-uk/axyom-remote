@@ -28,9 +28,9 @@ final class WidgetSnapshotTests: XCTestCase {
     }
 
     func testResetText() {
-        XCTAssertEqual(WidgetSnapshot.resetText(now.addingTimeInterval(3 * 3600 + 20 * 60), now: now), "renova em 3h 20min")
-        XCTAssertEqual(WidgetSnapshot.resetText(now.addingTimeInterval(2 * 86_400 + 3600), now: now), "renova em 2d 1h")
-        XCTAssertEqual(WidgetSnapshot.resetText(now.addingTimeInterval(300), now: now), "renova em 5min")
+        XCTAssertEqual(WidgetSnapshot.resetText(now.addingTimeInterval(3 * 3600 + 20 * 60), now: now), "renews in 3h 20min")
+        XCTAssertEqual(WidgetSnapshot.resetText(now.addingTimeInterval(2 * 86_400 + 3600), now: now), "renews in 2d 1h")
+        XCTAssertEqual(WidgetSnapshot.resetText(now.addingTimeInterval(300), now: now), "renews in 5min")
         XCTAssertNil(WidgetSnapshot.resetText(nil, now: now))
     }
 }
