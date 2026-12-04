@@ -602,8 +602,9 @@ public actor RemoteClient {
         }
     }
 
-    /// Read a whole transcript (all pages) from the session room, then close it.
-    public func loadTranscript(sessionId: String, afterSequence: Int? = nil) async throws -> [TranscriptItem] {
+    /// Read a transcript from the session room, then close it: every row after
+    /// `afterSequence` (all of it when nil), stopping before `beforeSequence` when given.
+    public func loadTranscript(sessionId: String, afterSequence: Int? = nil, beforeSequence: Int? = nil) async throws -> [TranscriptItem] {
         let room = RoomIds.session(org: pairing.org, member: pairing.member, sessionId: sessionId)
         guard let u = url(room: room) else { throw ClientError.refused("bad server address") }
         let socket = try await factory(u)
@@ -621,8 +622,10 @@ public actor RemoteClient {
             guard case .syncResponse(let messages, _, let hasMore, let cursor) = page! else { break }
             items += messages.compactMap { Self.decryptRow($0, crypto: crypto) }
             guard hasMore, let c = cursor, let n = Int(c) else { break }
+            if let before = beforeSequence, n >= before - 1 { break }
             since = n
         }
+        if let before = beforeSequence { items = items.filter { $0.sequence < before } }
         return items
     }
 

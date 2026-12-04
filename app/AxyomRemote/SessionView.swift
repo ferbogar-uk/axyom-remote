@@ -72,6 +72,12 @@ struct SessionView: View {
     @State private var latestModel: String?
     @State private var askedTexts: Set<String> = []
     @State private var shownRows = 60
+    /// Fetching older rows from the PC ("Show earlier" past what is on the phone).
+    @State private var loadingOlder = false
+    /// After showing earlier rows, keep the row that was at the top in view.
+    @State private var keepRow: String?
+    /// The session has rows older than the first one on the phone.
+    private var hasOlderOnPC: Bool { (allItems.first?.sequence ?? 0) > 1 }
 
     private var buildKey: String {
         "\(allItems.count)|\(allItems.last?.id ?? "")|\(allItems.last?.raw.count ?? 0)|\(session?.provider ?? "")"
@@ -126,10 +132,23 @@ struct SessionView: View {
                         Text(failure).font(.subheadline).foregroundStyle(Theme.danger).card()
                     }
                     if rowList.count > shownRows {
-                        Button { shownRows += 60 } label: {
+                        Button {
+                            follow = false
+                            keepRow = rows.first?.id
+                            shownRows += 60
+                        } label: {
                             Text("Show earlier (\(rowList.count - shownRows))").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
                                 .frame(maxWidth: .infinity, minHeight: 44)
                         }
+                    } else if hasOlderOnPC && !allItems.isEmpty {
+                        Button { Task { await loadOlder() } } label: {
+                            Group {
+                                if loadingOlder { ProgressView().tint(Theme.amber) }
+                                else { Text("Show earlier").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent) }
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .disabled(loadingOlder)
                     }
                     ForEach(rows) { row in
                         switch row {
@@ -164,6 +183,8 @@ struct SessionView: View {
                 }
                 .padding(16)
             }
+            // Opens at the newest message, and stays there while rows are measured.
+            .defaultScrollAnchor(.bottom)
             .coordinateSpace(.named("chat"))
             .background(GeometryReader { g in Color.clear.onAppear { viewportHeight = g.size.height }
                 .onChange(of: g.size.height) { _, h in viewportHeight = h } })
@@ -191,6 +212,10 @@ struct SessionView: View {
                 // A reply growing in place, steps, "A pensar…": keep the newest in view.
                 guard follow else { return }
                 DispatchQueue.main.async { withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo("end", anchor: .bottom) } }
+            }
+            .onChange(of: keepRow) { _, id in
+                guard let id else { return }
+                DispatchQueue.main.async { proxy.scrollTo(id, anchor: .top); keepRow = nil }
             }
             .onChange(of: scrollTarget) { _, id in
                 guard let id else { return }
@@ -1114,17 +1139,59 @@ struct SessionView: View {
         Task.detached(priority: .utility) { cache.saveTranscript(items, sessionId: id) }
     }
 
+    /// Opens the session with only what is needed: what is new after the cached copy,
+    /// or the newest rows of a long session. Older rows come with "Show earlier".
     private func fullLoad() async {
         guard let client = model.client else { return }
         do {
-            // A very long session is cut to its newest rows: all of it in memory made the app slow and crash.
-            allItems = Array(try await client.loadTranscript(sessionId: sessionId).suffix(1500))
+            switch TranscriptWindow.plan(cachedMax: allItems.map(\.sequence).max(), messageCount: session?.messageCount) {
+            case .after(let last):
+                // Catching up on open: added quietly (merge() would read old replies aloud in conversation mode).
+                let fresh = try await client.loadTranscript(sessionId: sessionId, afterSequence: last)
+                let known = Set(allItems.map(\.id))
+                let added = fresh.filter { !known.contains($0.id) }
+                if !added.isEmpty {
+                    allItems = (allItems + added).sorted { $0.sequence < $1.sequence }.suffix(1500).map { $0 }
+                    persistCache()
+                }
+            case .tail(let start):
+                let newest = try await client.loadTranscript(sessionId: sessionId, afterSequence: start)
+                if TranscriptWindow.tailLooksWrong(received: newest.count) {
+                    allItems = Array(try await client.loadTranscript(sessionId: sessionId).suffix(1500))
+                } else {
+                    allItems = newest
+                }
+                persistCache()
+            case .full:
+                // A very long session is cut to its newest rows: all of it in memory made the app slow and crash.
+                allItems = Array(try await client.loadTranscript(sessionId: sessionId).suffix(1500))
+                persistCache()
+            }
             failure = nil
-            persistCache()
         } catch {
             if allItems.isEmpty { failure = "Could not read this session (\(error.localizedDescription)). Pull down to try again." }
         }
         loading = false
+    }
+
+    /// "Show earlier" past what is on the phone: fetch the previous page from the PC.
+    private func loadOlder() async {
+        guard let client = model.client, !loadingOlder, let first = allItems.first?.sequence,
+              let start = TranscriptWindow.olderStart(firstSequence: first) else { return }
+        loadingOlder = true
+        defer { loadingOlder = false }
+        do {
+            let older = try await client.loadTranscript(sessionId: sessionId, afterSequence: start, beforeSequence: first)
+            let known = Set(allItems.map(\.id))
+            let added = older.filter { !known.contains($0.id) }
+            guard !added.isEmpty else { return }
+            follow = false
+            keepRow = rows.first?.id
+            allItems = added + allItems
+            shownRows += 60
+        } catch {
+            actionError = "Could not load earlier messages (\(error.localizedDescription))."
+        }
     }
 
     /// Live: keep the session room open; new rows arrive the moment the PC writes
